@@ -35,6 +35,8 @@
 .cm-n{font-weight:700;overflow-wrap:anywhere}
 .cm-x{appearance:none;border:0;background:transparent;color:var(--ink-2);font-size:14px;font-weight:700;cursor:pointer;padding:0 4px;margin-left:6px}
 .cuform select{width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-size:16px}
+.cu-menu{display:grid;gap:10px;margin-top:18px}
+.cu-menu .btn{width:100%;min-height:56px}
 </style></head><body>
 
 
@@ -439,7 +441,7 @@ body.locked>*:not(#applock){display:none!important}
 <p>予定や日記などのデータは、使っている端末の中だけに保存されます。アプリを開くには、パスワードが必要です。</p>
 <noscript><p>このアプリは、JavaScriptを有効にすると使えます。</p></noscript></main></div>
 <div id="alarm" hidden></div>
-<div id="appver">Ver 1.54</div>
+<div id="appver">Ver 1.55</div>
 <div class="wrap foot-wrap"><p class="foot" id="savestatus"></p></div>
 
 <script>
@@ -481,6 +483,9 @@ function parseRoute(hash){
   if(h==='data')return {r:'data'};
   if(h==='culture')return {r:'culture'};
   if(h==='culture-members')return {r:'cmem'};
+  if(h==='culture-events')return {r:'cev'};
+  if(h==='culture-notes')return {r:'cnotes'};
+  if(h==='culture-mine')return {r:'cmine'};
   if(h==='week')return {r:'wday',w:(new Date().getDay()+6)%7};
   const wm=/^wk([0-6])$/.exec(h);
   if(wm)return {r:'wday',w:+wm[1]};
@@ -954,22 +959,48 @@ function dtImport(){
 let cuArm='';
 const cuDate=iso=>{const a=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!a)return '日付なし';const t=new Date(+a[1],+a[2]-1,+a[3]);return +a[1]+'年'+(+a[2])+'月'+(+a[3])+'日（'+WDN[t.getDay()]+'）';};
 function cuDelBtn(kind,id){const on=cuArm===kind+id;return '<button type="button" class="btn ghost" data-act="cu-del" data-k="'+kind+'" data-id="'+id+'">'+(on?'もう一度で削除':'削除')+'</button>';}
+let cuFlash='';
+function cuHead(title,back,backLabel){
+  return '<p class="crumb"><a href="'+back+'">← '+backLabel+'</a></p><h1 class="pg">'+title+'</h1>';
+}
+function cuBack(){return '<div class="actions"><button type="button" class="btn ghost" data-act="dy-lock">ロックする</button><a class="btn" href="#culture">もどる</a></div>';}
 function renderCulture(){
-  if(!diaryUnlocked){app.innerHTML='<p class="crumb"><a href="#">← 最初の画面</a></p><h1 class="pg">文化交流委員</h1>'+lockHtml('文化交流委員のページ');return;}
+  const head=cuHead('文化交流委員','#','最初の画面');
+  if(!diaryUnlocked){app.innerHTML=head+lockHtml('文化交流委員のページ');return;}
+  const C=S.cul,today=localIso(new Date()),fl=cuFlash;cuFlash='';
+  app.innerHTML=head
+    +'<div class="cu-menu"><a class="btn" href="#culture-events">予定・行事</a><a class="btn" href="#culture-members">メンバー一覧（'+C.mem.length+'人）</a><a class="btn" href="#culture-mine">自分の仕事</a><a class="btn ghost" href="#culture-notes">議事録を見る（'+C.notes.length+'件）</a></div>'
+    +'<section class="cu-sec"><h2>メモ・議事録</h2>'
+    +'<form class="cuform" id="cu-note" autocomplete="off"><input type="text" id="cun-t" placeholder="題名（例：第1回 打ち合わせ）" maxlength="200"><input type="date" id="cun-d" value="'+today+'"><textarea id="cun-x" placeholder="話し合った内容、決まったこと"></textarea><p class="hint" id="cun-m" style="margin:0" aria-live="polite">'+esc(fl)+'</p><button class="btn" type="submit">保存する</button></form></section>'
+    +'<div class="actions"><button type="button" class="btn ghost" data-act="dy-lock">ロックする</button><a class="btn" href="#">最初の画面へ</a></div>';
+}
+function renderCuEvents(){
+  const head=cuHead('予定・行事','#culture','文化交流委員');
+  if(!diaryUnlocked){app.innerHTML=head+lockHtml('文化交流委員のページ');return;}
   const C=S.cul,today=localIso(new Date());
   const evs=C.ev.slice().sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999'));
-  const notes=C.notes.slice().sort((a,b)=>(b.d||'').localeCompare(a.d||''));
-  app.innerHTML='<p class="crumb"><a href="#">← 最初の画面</a></p><h1 class="pg">文化交流委員</h1>'
-    +'<section class="cu-sec"><h2>予定・行事</h2>'
+  app.innerHTML=head
+    +'<section class="cu-sec">'
     +'<form class="cuform" id="cu-ev" autocomplete="off"><input type="text" id="cue-t" placeholder="行事・予定（例：国際交流会、打ち合わせ）" maxlength="200"><input type="date" id="cue-d" value="'+today+'"><textarea id="cue-n" placeholder="メモ（なくても可）"></textarea><p class="hint" id="cue-m" style="margin:0" aria-live="polite"></p><button class="btn" type="submit">追加する</button></form>'
     +'<div class="cu-list">'+(evs.length?evs.map(x=>'<div class="cu-item'+(x.done?' done':'')+'"><div><p class="cu-d">'+esc(cuDate(x.d))+(x.d&&x.d<today&&!x.done?'　（過ぎました）':'')+'</p><p class="cu-t">'+esc(x.t||'（題名なし）')+'</p>'+(x.n?'<p class="cu-n">'+esc(x.n)+'</p>':'')+'</div><div class="cu-btns"><button type="button" class="btn ghost" data-act="cu-done" data-id="'+x.id+'">'+(x.done?'もどす':'済み')+'</button>'+cuDelBtn('ev',x.id)+'</div></div>').join(''):'<p class="cu-empty">まだ予定はありません。</p>')+'</div></section>'
-    +'<section class="cu-sec"><h2>メモ・議事録</h2>'
-    +'<form class="cuform" id="cu-note" autocomplete="off"><input type="text" id="cun-t" placeholder="題名（例：第1回 打ち合わせ）" maxlength="200"><input type="date" id="cun-d" value="'+today+'"><textarea id="cun-x" placeholder="話し合った内容、決まったこと"></textarea><p class="hint" id="cun-m" style="margin:0" aria-live="polite"></p><button class="btn" type="submit">保存する</button></form>'
-    +'<div class="cu-list">'+(notes.length?notes.map(x=>'<div class="cu-item"><div><p class="cu-d">'+esc(cuDate(x.d))+'</p><p class="cu-t">'+esc(x.t||'（題名なし）')+'</p></div><div class="cu-btns">'+cuDelBtn('notes',x.id)+'</div><textarea class="cu-nt" data-id="'+x.id+'" aria-label="'+esc(x.t||'議事録')+'">'+esc(x.x)+'</textarea></div>').join(''):'<p class="cu-empty">まだ記録がありません。</p>')+'</div></section>'
-    +'<section class="cu-sec"><h2>自分の仕事</h2><p class="hint" style="margin:0 0 8px">文化交流委員として、自分がやることを書いておきます。</p>'
-    +'<textarea class="cu-mine" id="cu-mine" placeholder="例：毎月の掲示づくり、行事の司会、留学生への連絡">'+esc(C.mine)+'</textarea></section>'
-    +'<section class="cu-sec"><a class="btn cm-open" href="#culture-members">メンバー一覧（'+C.mem.length+'人）</a></section>'
-    +'<div class="actions"><button type="button" class="btn ghost" data-act="dy-lock">ロックする</button><a class="btn" href="#">最初の画面へ</a></div>';
+    +cuBack();
+}
+function renderCuNotes(){
+  const head=cuHead('議事録','#culture','文化交流委員');
+  if(!diaryUnlocked){app.innerHTML=head+lockHtml('文化交流委員のページ');return;}
+  const notes=S.cul.notes.slice().sort((a,b)=>(b.d||'').localeCompare(a.d||''));
+  app.innerHTML=head
+    +'<p class="hint" style="margin:8px 0 10px">保存したメモ・議事録です。文字は、ここで直接書きなおせます。</p>'
+    +'<div class="cu-list">'+(notes.length?notes.map(x=>'<div class="cu-item"><div><p class="cu-d">'+esc(cuDate(x.d))+'</p><p class="cu-t">'+esc(x.t||'（題名なし）')+'</p></div><div class="cu-btns">'+cuDelBtn('notes',x.id)+'</div><textarea class="cu-nt" data-id="'+x.id+'" aria-label="'+esc(x.t||'議事録')+'">'+esc(x.x)+'</textarea></div>').join(''):'<p class="cu-empty">まだ記録がありません。</p>')+'</div>'
+    +cuBack();
+}
+function renderCuMine(){
+  const head=cuHead('自分の仕事','#culture','文化交流委員');
+  if(!diaryUnlocked){app.innerHTML=head+lockHtml('文化交流委員のページ');return;}
+  app.innerHTML=head
+    +'<section class="cu-sec"><p class="hint" style="margin:0 0 8px">文化交流委員として、自分がやることを書いておきます。</p>'
+    +'<textarea class="cu-mine" id="cu-mine" placeholder="例：毎月の掲示づくり、行事の司会、留学生への連絡">'+esc(S.cul.mine)+'</textarea></section>'
+    +cuBack();
 }
 const CU_ROLES=['企画係','会計係','広報係','ステージ係','音響係','デザイン係'];
 function renderCultureMembers(){
@@ -1006,7 +1037,7 @@ function cuSubmit(f){
   }else if(f.id==='cu-note'){
     const t=v('cun-t'),x=($('cun-x')||{}).value||'',m=msg('cun-m');
     if(!t&&!x.trim()){m.textContent='題名か内容を書いてください。';return;}
-    C.notes.push({id:'n'+uid(),d:v('cun-d'),t:t.slice(0,200),x:x.slice(0,20000)});
+    C.notes.push({id:'n'+uid(),d:v('cun-d'),t:t.slice(0,200),x:x.slice(0,20000)});cuFlash='保存しました。「議事録を見る」で確認できます。';
   }else return;
   touch();render();
 }
@@ -1443,13 +1474,16 @@ function render(){
 }
 function renderMain(){
   rt=parseRoute(location.hash);
-  if(rt.r!=='diary'&&rt.r!=='day'&&rt.r!=='data'&&rt.r!=='culture'&&rt.r!=='cmem'){diaryUnlocked=false;diaryIso='';diaryQ='';diaryMsg='';}
+  if(rt.r!=='diary'&&rt.r!=='day'&&rt.r!=='data'&&rt.r!=='culture'&&rt.r!=='cmem'&&rt.r!=='cev'&&rt.r!=='cnotes'&&rt.r!=='cmine'){diaryUnlocked=false;diaryIso='';diaryQ='';diaryMsg='';}
   app.className='wrap';
   if(rt.r==='toc')renderToc();
   else if(rt.r==='diary')renderDiary();
   else if(rt.r==='data')renderData();
   else if(rt.r==='culture')renderCulture();
   else if(rt.r==='cmem')renderCultureMembers();
+  else if(rt.r==='cev')renderCuEvents();
+  else if(rt.r==='cnotes')renderCuNotes();
+  else if(rt.r==='cmine')renderCuMine();
   else if(rt.r==='wday')renderWeekDay(rt.w);
   else if(rt.r==='calendar')renderCalendar(rt.y,rt.m);
   else if(rt.r==='year')renderYear(rt.y);
@@ -1680,9 +1714,9 @@ document.addEventListener('input',e=>{
     S.diary[k]=eveBase&&el.value?eveBase+'\n\n'+el.value:(eveBase||el.value);touch();
   }else if(el.id==='diary'&&rt.r==='day'){
     S.diary[rt.n]=el.value;touch();
-  }else if(el.id==='cu-mine'&&rt.r==='culture'){
+  }else if(el.id==='cu-mine'&&rt.r==='cmine'){
     S.cul.mine=el.value.slice(0,20000);touch();
-  }else if(el.classList&&el.classList.contains('cu-nt')&&rt.r==='culture'){
+  }else if(el.classList&&el.classList.contains('cu-nt')&&rt.r==='cnotes'){
     const x=S.cul.notes.find(y=>y.id===el.dataset.id);if(x){x.x=el.value.slice(0,20000);touch();}
   }else if(el.id==='wmemo'&&rt.r==='wday'){
     const o=S.week[rt.w]||(S.week[rt.w]={tasks:[],memo:''});o.memo=el.value;touch();
