@@ -1031,8 +1031,24 @@ function renderYear(Y){
 }
 
 /* ----- quote on open ----- */
+const QUOTE=["I was never meant to be ordinary."];
+const QUOTE_LAST="I was born to be extraordinary.";
+/* 前の言葉（戻すときは、上の2行をこの2行と入れかえる）
 const QUOTE=["Nobody believes in you","You've lost again and again","The lights are cut off","But you're still looking at your dream","Reviewing it every day and saying to yourself"];
-const QUOTE_LAST="It's not over until I win";
+const QUOTE_LAST="It's not over until I win"; */
+function speakQuote(){
+  try{
+    const ss=window.speechSynthesis;if(!ss)return false;
+    ss.cancel();
+    const u=new SpeechSynthesisUtterance(QUOTE.join(' ')+' '+QUOTE_LAST);
+    u.lang='en-US';u.rate=.88;u.pitch=1;
+    const vs=ss.getVoices?ss.getVoices():[];
+    const v=vs.find(x=>/^en[-_]US/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));
+    if(v)u.voice=v;
+    ss.speak(u);return true;
+  }catch(e){return false;}
+}
+const canSpeak=()=>{try{return !!(window.speechSynthesis&&window.SpeechSynthesisUtterance);}catch(e){return false;}};
 function showQuote(){
   const el=$('alarm');
   if(alarmId)return;
@@ -1041,7 +1057,7 @@ function showQuote(){
   el.innerHTML='<div class="alarm-in qin" role="dialog" aria-modal="true" aria-label="言葉"><div class="quote">'
     +QUOTE.map(l=>'<p class="ql">'+esc(l)+'</p>').join('')
     +'<p class="qlast">'+esc(QUOTE_LAST)+'</p></div>'
-    +'<div class="al-btns"><button type="button" class="btn next" data-act="dismiss">つづける<span class="kh">（Enter）</span></button></div></div>';
+    +'<div class="al-btns">'+(canSpeak()?'<button type="button" class="btn ghost" data-act="quote-speak">🔊 音声で聞く</button>':'')+'<button type="button" class="btn next" data-act="dismiss">つづける<span class="kh">（Enter）</span></button></div></div>';
   el.hidden=false;
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
@@ -1084,6 +1100,7 @@ function showAlarm(sl,test){
 }
 function dismissAlarm(){
   if(!alarmId)return;
+  try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){}
   const wasQuote=alarmId==='quote';
   if(alarmStore){dismissedMem.add(alarmId);S.alarm[alarmId]=true;touch();}
   alarmId=null;alarmStore=false;
@@ -1337,6 +1354,7 @@ document.addEventListener('click',e=>{
   }
   else if(a==='task-edit'){editId=b.dataset.id;delArm=false;render();}
   else if(a==='dy-lock'){diaryUnlocked=false;lockErr='';diaryIso='';diaryQ='';diaryMsg='';render();}
+  else if(a==='quote-speak'){if(!speakQuote()){b.hidden=true;}}
   else if(a==='dt-save')dtSave();
   else if(a==='dt-copy')dtCopy();
   else if(a==='dt-import')dtImport();
