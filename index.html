@@ -430,7 +430,7 @@ body.locked>*:not(#applock){display:none!important}
 <p>予定や日記などのデータは、使っている端末の中だけに保存されます。アプリを開くには、パスワードが必要です。</p>
 <noscript><p>このアプリは、JavaScriptを有効にすると使えます。</p></noscript></main></div>
 <div id="alarm" hidden></div>
-<div id="appver">Ver 1.51</div>
+<div id="appver">Ver 1.52</div>
 <div class="wrap foot-wrap"><p class="foot" id="savestatus"></p></div>
 
 <script>
@@ -737,7 +737,7 @@ function topbarHtml(){
     +'<nav class="tn" aria-label="ページ"><a id="tn-timer" href="#timer"'+(t?' class="run"':'')+'>'+(t?(t.run?'● ':'‖ ')+fmtTime(timerMs()):'タイマー')+'</a><a href="#progress">進み具合</a></nav></div>';
 }
 function musicHtml(){
-  return '<div class="music"><a class="btn music-btn" href="'+SPOTIFY+'" target="_blank" rel="noopener noreferrer" aria-label="音楽（Spotifyで開く）：'+esc(SONG)+'"><span class="mu-disc" aria-hidden="true"></span><span class="mu-body"><span class="mu-k">NOW PLAYING</span><span class="mu-t">音楽</span><span class="mu-s">'+esc(SONG)+'</span></span><span class="mu-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="mu-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span></a><a class="btn diary-btn" href="#diary"><span class="mu-t">日記</span><span class="mu-s">日付を選んで、その日の日記を見る・書く</span></a><a class="btn cul-btn" href="#culture"><span class="mu-t">文化交流委員</span><span class="mu-s">予定・係・議事録・自分の仕事</span></a><a class="btn ghost data-btn" href="#data">データの書き出し・読み込み</a></div>';
+  return '<div class="music"><a class="btn music-btn" href="'+SPOTIFY+'" target="_blank" rel="noopener noreferrer" aria-label="音楽（Spotifyで開く）：'+esc(SONG)+'"><span class="mu-disc" aria-hidden="true"></span><span class="mu-body"><span class="mu-k">NOW PLAYING</span><span class="mu-t">音楽</span><span class="mu-s">'+esc(SONG)+'</span></span><span class="mu-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="mu-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span></a><a class="btn diary-btn" href="#diary"><span class="mu-t">日記</span><span class="mu-s">日付を選んで、その日の日記を見る・書く</span></a><a class="btn ghost data-btn" href="#data">データの書き出し・読み込み</a></div>';
 }
 function scheduleHtml(){
   return '<section class="panel"><h2>試験日程</h2><ul class="sched">'+DAYS.map(d=>{
@@ -806,7 +806,7 @@ function renderToday(){
     +'<p class="tclock" id="t-clock" role="timer" aria-live="off">'+pad2(now.getHours())+':'+pad2(now.getMinutes())+':'+pad2(now.getSeconds())+'</p>'
     +'<p class="tzl" id="t-tz">'+esc(tzLabel())+'</p>'
     +'<p class="next-study" id="next-study"></p>'
-    +'<div class="go"><a class="btn next ghost" href="#calendar">カレンダー<span class="kh">（Space）</span></a><a class="btn next" href="#toc">勉強<span class="kh">（Enter）</span></a><a class="btn next wk" href="#wk'+todayW()+'">1週間の学習</a></div></section>';
+    +'<div class="go"><a class="btn next ghost" href="#calendar">カレンダー<span class="kh">（Space）</span></a><a class="btn next" href="#toc">勉強<span class="kh">（Enter）</span></a><a class="btn next wk" href="#wk'+todayW()+'">1週間の学習</a><a class="btn next cu" href="#culture">文化交流委員</a></div></section>';
   tickToday();
 }
 function tickToday(){
@@ -889,8 +889,8 @@ function sha256hex(str){
   }
   return h.map(x=>('00000000'+(x>>>0).toString(16)).slice(-8)).join('');
 }
-function lockHtml(){
-  return '<form id="dy-lock" class="lockbox" autocomplete="off"><p class="lockic" aria-hidden="true">🔒</p><h2 class="lockh">日記はパスワードで守られています</h2>'
+function lockHtml(what){
+  return '<form id="dy-lock" class="lockbox" autocomplete="off"><p class="lockic" aria-hidden="true">🔒</p><h2 class="lockh">'+(what||'日記')+'はパスワードで守られています</h2>'
     +'<input type="password" id="dy-pw" name="dy-pw" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="パスワード" aria-label="パスワード">'
     +'<p class="hint lockerr" aria-live="polite">'+esc(lockErr)+'</p><button type="submit" class="btn">開く</button></form>';
 }
@@ -945,6 +945,7 @@ let cuArm='';
 const cuDate=iso=>{const a=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!a)return '日付なし';const t=new Date(+a[1],+a[2]-1,+a[3]);return +a[1]+'年'+(+a[2])+'月'+(+a[3])+'日（'+WDN[t.getDay()]+'）';};
 function cuDelBtn(kind,id){const on=cuArm===kind+id;return '<button type="button" class="btn ghost" data-act="cu-del" data-k="'+kind+'" data-id="'+id+'">'+(on?'もう一度で削除':'削除')+'</button>';}
 function renderCulture(){
+  if(!diaryUnlocked){app.innerHTML='<p class="crumb"><a href="#">← 最初の画面</a></p><h1 class="pg">文化交流委員</h1>'+lockHtml('文化交流委員のページ');return;}
   const C=S.cul,today=localIso(new Date());
   const evs=C.ev.slice().sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999'));
   const notes=C.notes.slice().sort((a,b)=>(b.d||'').localeCompare(a.d||''));
@@ -960,7 +961,7 @@ function renderCulture(){
     +'<div class="cu-list">'+(notes.length?notes.map(x=>'<div class="cu-item"><div><p class="cu-d">'+esc(cuDate(x.d))+'</p><p class="cu-t">'+esc(x.t||'（題名なし）')+'</p></div><div class="cu-btns">'+cuDelBtn('notes',x.id)+'</div><textarea class="cu-nt" data-id="'+x.id+'" aria-label="'+esc(x.t||'議事録')+'">'+esc(x.x)+'</textarea></div>').join(''):'<p class="cu-empty">まだ記録がありません。</p>')+'</div></section>'
     +'<section class="cu-sec"><h2>自分の仕事</h2><p class="hint" style="margin:0 0 8px">文化交流委員として、自分がやることを書いておきます。</p>'
     +'<textarea class="cu-mine" id="cu-mine" placeholder="例：毎月の掲示づくり、行事の司会、留学生への連絡">'+esc(C.mine)+'</textarea></section>'
-    +'<div class="actions"><a class="btn" href="#">最初の画面へ</a></div>';
+    +'<div class="actions"><button type="button" class="btn ghost" data-act="dy-lock">ロックする</button><a class="btn" href="#">最初の画面へ</a></div>';
 }
 function cuSubmit(f){
   const C=S.cul,v=id=>(($(id)||{}).value||'').trim(),msg=id=>{const m=$(id);if(m)m.textContent='';return m;};
@@ -1412,7 +1413,7 @@ function render(){
 }
 function renderMain(){
   rt=parseRoute(location.hash);
-  if(rt.r!=='diary'&&rt.r!=='day'&&rt.r!=='data'){diaryUnlocked=false;diaryIso='';diaryQ='';diaryMsg='';}
+  if(rt.r!=='diary'&&rt.r!=='day'&&rt.r!=='data'&&rt.r!=='culture'){diaryUnlocked=false;diaryIso='';diaryQ='';diaryMsg='';}
   app.className='wrap';
   if(rt.r==='toc')renderToc();
   else if(rt.r==='diary')renderDiary();
