@@ -1055,19 +1055,36 @@ const QUOTE_LAST="It's not over until I win"; */
 let qAdvTimer=null;
 function quoteAuto(){
   const fin=ms=>{clearTimeout(qAdvTimer);qAdvTimer=setTimeout(()=>{if(alarmId==='quote')dismissAlarm();},ms);};
-  fin(25000);
+  fin(30000);
   try{
     const ss=window.speechSynthesis;
     if(!ss||!window.SpeechSynthesisUtterance){fin(7000);return;}
     ss.cancel();
-    const u=new SpeechSynthesisUtterance((QUOTE.join(' ')+' '+QUOTE_LAST).trim());
-    u.lang='en-US';u.rate=.88;u.pitch=1;
+    /* 低い男の声で、間をあけて強弱をつけて読む。[文, 速さ, 高さ(低いほど太い声), 音量, あとの間(ミリ秒)] */
+    const segs=[];
+    QUOTE.forEach(l=>segs.push([l,.74,.38,.8,700]));
+    const lw=QUOTE_LAST.split(' ');
+    if(lw.length>1){
+      segs.push([lw[0],.6,.3,1,550]);
+      segs.push([lw.slice(1).join(' '),.66,.26,1,0]);
+    }else segs.push([QUOTE_LAST,.66,.3,1,0]);
     const vs=ss.getVoices?ss.getVoices():[];
-    const v=vs.find(x=>/^en[-_]US/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));
-    if(v)u.voice=v;
-    u.onend=()=>fin(900);
-    u.onerror=()=>fin(7000);
-    ss.speak(u);
+    const en=vs.filter(x=>/^en/i.test(x.lang));
+    const male=en.find(x=>/(daniel|google uk english male|microsoft (david|mark|guy|george)|alex|fred|aaron|arthur|oliver|rishi|male)/i.test(x.name))
+      ||en.find(x=>/^en[-_](US|GB)/i.test(x.lang))||en[0];
+    let k=0;
+    const next=()=>{
+      if(alarmId!=='quote')return;
+      if(k>=segs.length){fin(1000);return;}
+      const g=segs[k++];
+      const u=new SpeechSynthesisUtterance(g[0]);
+      u.lang='en-US';u.rate=g[1];u.pitch=g[2];u.volume=g[3];
+      if(male)u.voice=male;
+      u.onend=()=>{if(g[4])setTimeout(next,g[4]);else next();};
+      u.onerror=()=>fin(7000);
+      ss.speak(u);
+    };
+    next();
   }catch(e){fin(7000);}
 }
 const canSpeak=()=>{try{return !!(window.speechSynthesis&&window.SpeechSynthesisUtterance);}catch(e){return false;}};
@@ -1081,7 +1098,7 @@ function showQuote(){
     +'<p class="qlast">'+esc(QUOTE_LAST)+'</p>'
     +'<p class="qby">'+esc(QUOTE_BY)+'</p>'
     +'<p class="qja">'+QUOTE_JA.map(l=>'<span>'+esc(l)+'</span>').join('')+'</p></div>'
-    +'<div class="al-btns"><button type="button" class="btn next" data-act="dismiss">つづける<span class="kh">（Enter）</span></button></div></div>';
+    +'</div>';
   el.hidden=false;
   quoteAuto();
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
