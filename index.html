@@ -441,7 +441,7 @@ body.locked>*:not(#applock){display:none!important}
 <p>予定や日記などのデータは、使っている端末の中だけに保存されます。アプリを開くには、パスワードが必要です。</p>
 <noscript><p>このアプリは、JavaScriptを有効にすると使えます。</p></noscript></main></div>
 <div id="alarm" hidden></div>
-<div id="appver">Ver 1.55</div>
+<div id="appver">Ver 1.56</div>
 <div class="wrap foot-wrap"><p class="foot" id="savestatus"></p></div>
 
 <script>
@@ -620,7 +620,7 @@ function normalize(o){
   if(isObj(o.cul)){
     const C=o.cul,str=(v,n)=>typeof v==='string'?v.slice(0,n):'',arr=v=>Array.isArray(v)?v:[];
     s.cul.ev=arr(C.ev).filter(x=>isObj(x)&&typeof x.id==='string').map(x=>({id:x.id,d:/^\d{4}-\d{2}-\d{2}$/.test(x.d)?x.d:'',t:str(x.t,200),n:str(x.n,2000),done:!!x.done}));
-    s.cul.mem=arr(C.mem).filter(x=>isObj(x)&&typeof x.id==='string').map(x=>({id:x.id,n:str(x.n,100),r:str(x.r,200)}));
+    s.cul.mem=arr(C.mem).filter(x=>isObj(x)&&typeof x.id==='string').map(x=>({id:x.id,n:str(x.n,100),r:({'会計係':'設営係','デザイン係':'装飾係'})[str(x.r,200)]||str(x.r,200)}));
     s.cul.notes=arr(C.notes).filter(x=>isObj(x)&&typeof x.id==='string').map(x=>({id:x.id,d:/^\d{4}-\d{2}-\d{2}$/.test(x.d)?x.d:'',t:str(x.t,200),x:str(x.x,20000)}));
     s.cul.mine=str(C.mine,20000);
   }
@@ -1002,7 +1002,7 @@ function renderCuMine(){
     +'<textarea class="cu-mine" id="cu-mine" placeholder="例：毎月の掲示づくり、行事の司会、留学生への連絡">'+esc(S.cul.mine)+'</textarea></section>'
     +cuBack();
 }
-const CU_ROLES=['企画係','会計係','広報係','ステージ係','音響係','デザイン係'];
+const CU_ROLES=['企画係','設営係','広報係','ステージ係','装飾係'];
 function renderCultureMembers(){
   const head='<p class="crumb"><a href="#culture">← 文化交流委員</a></p><h1 class="pg">メンバー一覧</h1>';
   if(!diaryUnlocked){app.innerHTML=head+lockHtml('文化交流委員のページ');return;}
