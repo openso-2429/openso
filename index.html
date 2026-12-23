@@ -439,7 +439,7 @@ body.locked>*:not(#applock){display:none!important}
 <p>予定や日記などのデータは、使っている端末の中だけに保存されます。アプリを開くには、パスワードが必要です。</p>
 <noscript><p>このアプリは、JavaScriptを有効にすると使えます。</p></noscript></main></div>
 <div id="alarm" hidden></div>
-<div id="appver">Ver 1.53</div>
+<div id="appver">Ver 1.54</div>
 <div class="wrap foot-wrap"><p class="foot" id="savestatus"></p></div>
 
 <script>
@@ -963,12 +963,12 @@ function renderCulture(){
     +'<section class="cu-sec"><h2>予定・行事</h2>'
     +'<form class="cuform" id="cu-ev" autocomplete="off"><input type="text" id="cue-t" placeholder="行事・予定（例：国際交流会、打ち合わせ）" maxlength="200"><input type="date" id="cue-d" value="'+today+'"><textarea id="cue-n" placeholder="メモ（なくても可）"></textarea><p class="hint" id="cue-m" style="margin:0" aria-live="polite"></p><button class="btn" type="submit">追加する</button></form>'
     +'<div class="cu-list">'+(evs.length?evs.map(x=>'<div class="cu-item'+(x.done?' done':'')+'"><div><p class="cu-d">'+esc(cuDate(x.d))+(x.d&&x.d<today&&!x.done?'　（過ぎました）':'')+'</p><p class="cu-t">'+esc(x.t||'（題名なし）')+'</p>'+(x.n?'<p class="cu-n">'+esc(x.n)+'</p>':'')+'</div><div class="cu-btns"><button type="button" class="btn ghost" data-act="cu-done" data-id="'+x.id+'">'+(x.done?'もどす':'済み')+'</button>'+cuDelBtn('ev',x.id)+'</div></div>').join(''):'<p class="cu-empty">まだ予定はありません。</p>')+'</div></section>'
-    +'<section class="cu-sec"><h2>メンバー</h2><a class="btn cm-open" href="#culture-members">メンバー一覧（'+C.mem.length+'人）</a></section>'
     +'<section class="cu-sec"><h2>メモ・議事録</h2>'
     +'<form class="cuform" id="cu-note" autocomplete="off"><input type="text" id="cun-t" placeholder="題名（例：第1回 打ち合わせ）" maxlength="200"><input type="date" id="cun-d" value="'+today+'"><textarea id="cun-x" placeholder="話し合った内容、決まったこと"></textarea><p class="hint" id="cun-m" style="margin:0" aria-live="polite"></p><button class="btn" type="submit">保存する</button></form>'
     +'<div class="cu-list">'+(notes.length?notes.map(x=>'<div class="cu-item"><div><p class="cu-d">'+esc(cuDate(x.d))+'</p><p class="cu-t">'+esc(x.t||'（題名なし）')+'</p></div><div class="cu-btns">'+cuDelBtn('notes',x.id)+'</div><textarea class="cu-nt" data-id="'+x.id+'" aria-label="'+esc(x.t||'議事録')+'">'+esc(x.x)+'</textarea></div>').join(''):'<p class="cu-empty">まだ記録がありません。</p>')+'</div></section>'
     +'<section class="cu-sec"><h2>自分の仕事</h2><p class="hint" style="margin:0 0 8px">文化交流委員として、自分がやることを書いておきます。</p>'
     +'<textarea class="cu-mine" id="cu-mine" placeholder="例：毎月の掲示づくり、行事の司会、留学生への連絡">'+esc(C.mine)+'</textarea></section>'
+    +'<section class="cu-sec"><a class="btn cm-open" href="#culture-members">メンバー一覧（'+C.mem.length+'人）</a></section>'
     +'<div class="actions"><button type="button" class="btn ghost" data-act="dy-lock">ロックする</button><a class="btn" href="#">最初の画面へ</a></div>';
 }
 const CU_ROLES=['企画係','会計係','広報係','ステージ係','音響係','デザイン係'];
