@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FFFFFF"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="OPENSO"><meta name="description" content="OPENSO STUDYは、予定・日記・勉強をひとつにまとめる個人用のウェブアプリです。カレンダー、1週間の学習、教科ごとのページ、勉強タイマー、日記を使えます。"><link rel="canonical" href="https://openso-2429.github.io/openso/"><meta property="og:title" content="OPENSO STUDY"><meta property="og:description" content="OPENSO STUDYは、予定・日記・勉強をひとつにまとめる個人用のウェブアプリです。カレンダー、1週間の学習、教科ごとのページ、勉強タイマー、日記を使えます。"><meta property="og:type" content="website"><meta property="og:url" content="https://openso-2429.github.io/openso/"><meta property="og:image" content="https://openso-2429.github.io/openso/icon-512.png"><meta property="og:locale" content="ja_JP"><meta name="twitter:card" content="summary"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><title>OPENSO STUDY</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Great+Vibes&family=DM+Mono:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap"><style>*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}.qin .qja{display:grid;gap:2px;margin:clamp(8px,calc(var(--vw)*2.5),16px) 0 0;font-size:clamp(17px,calc(var(--vw)*4.4),26px);font-weight:700;line-height:1.5;color:var(--ink-2);text-align:center}
 .qin .qja span{display:block}
+.qin .qby{margin:0;font-size:clamp(14px,calc(var(--vw)*3.6),20px);font-weight:700;letter-spacing:.12em;color:var(--ink-2)}
 #alarm.qbg::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:url(newton-bg.jpg) 30% 40%/cover no-repeat;opacity:.2}
 :root[data-theme="dark"] #alarm.qbg::before{opacity:.3}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #alarm.qbg::before{opacity:.3}}
@@ -1037,9 +1038,14 @@ function renderYear(Y){
 }
 
 /* ----- quote on open ----- */
+const QUOTE=[];
+const QUOTE_LAST="Nothing is impossible.";
+const QUOTE_BY="— adidas";
+const QUOTE_JA=["不可能なんてない。"];
+/* 前の言葉（戻すときは、上の4行をこの3行と入れかえる）
 const QUOTE=["I was never meant to be ordinary."];
 const QUOTE_LAST="I was born to be extraordinary.";
-const QUOTE_JA=["平凡で終わる運命ではない。","非凡になるために生まれた。"];
+const QUOTE_JA=["平凡で終わる運命ではない。","非凡になるために生まれた。"]; */
 /* 前の言葉（戻すときは、上の2行をこの2行と入れかえる）
 const QUOTE=["Nobody believes in you","You've lost again and again","The lights are cut off","But you're still looking at your dream","Reviewing it every day and saying to yourself"];
 const QUOTE_LAST="It's not over until I win"; */
@@ -1051,7 +1057,7 @@ function quoteAuto(){
     const ss=window.speechSynthesis;
     if(!ss||!window.SpeechSynthesisUtterance){fin(7000);return;}
     ss.cancel();
-    const u=new SpeechSynthesisUtterance(QUOTE.join(' ')+' '+QUOTE_LAST);
+    const u=new SpeechSynthesisUtterance((QUOTE.join(' ')+' '+QUOTE_LAST).trim());
     u.lang='en-US';u.rate=.88;u.pitch=1;
     const vs=ss.getVoices?ss.getVoices():[];
     const v=vs.find(x=>/^en[-_]US/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));
@@ -1070,6 +1076,7 @@ function showQuote(){
   el.innerHTML='<div class="alarm-in qin" role="dialog" aria-modal="true" aria-label="言葉"><div class="quote">'
     +QUOTE.map(l=>'<p class="ql">'+esc(l)+'</p>').join('')
     +'<p class="qlast">'+esc(QUOTE_LAST)+'</p>'
+    +'<p class="qby">'+esc(QUOTE_BY)+'</p>'
     +'<p class="qja">'+QUOTE_JA.map(l=>'<span>'+esc(l)+'</span>').join('')+'</p></div>'
     +'<div class="al-btns"><button type="button" class="btn next" data-act="dismiss">つづける<span class="kh">（Enter）</span></button></div></div>';
   el.hidden=false;
