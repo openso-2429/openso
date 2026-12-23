@@ -26,6 +26,15 @@
 .cuform .btn{justify-self:start}
 .cu-empty{font-size:14px;color:var(--ink-2)}
 .cu-mine{width:100%;min-height:130px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-size:16px;resize:vertical}
+.cm-open{width:100%;min-height:56px}
+.cm-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);-webkit-overflow-scrolling:touch}
+.cm-tbl{border-collapse:collapse;min-width:100%;width:max-content}
+.cm-tbl th,.cm-tbl td{border:1px solid var(--line);padding:10px 12px;min-width:112px;text-align:left;vertical-align:top;font-size:15px}
+.cm-tbl th{background:var(--surface-2);font-weight:900;white-space:nowrap}
+.cm-tbl td{height:44px}
+.cm-n{font-weight:700;overflow-wrap:anywhere}
+.cm-x{appearance:none;border:0;background:transparent;color:var(--ink-2);font-size:14px;font-weight:700;cursor:pointer;padding:0 4px;margin-left:6px}
+.cuform select{width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-size:16px}
 </style></head><body>
 
 
@@ -430,7 +439,7 @@ body.locked>*:not(#applock){display:none!important}
 <p>予定や日記などのデータは、使っている端末の中だけに保存されます。アプリを開くには、パスワードが必要です。</p>
 <noscript><p>このアプリは、JavaScriptを有効にすると使えます。</p></noscript></main></div>
 <div id="alarm" hidden></div>
-<div id="appver">Ver 1.52</div>
+<div id="appver">Ver 1.53</div>
 <div class="wrap foot-wrap"><p class="foot" id="savestatus"></p></div>
 
 <script>
@@ -471,6 +480,7 @@ function parseRoute(hash){
   if(h==='diary')return {r:'diary'};
   if(h==='data')return {r:'data'};
   if(h==='culture')return {r:'culture'};
+  if(h==='culture-members')return {r:'cmem'};
   if(h==='week')return {r:'wday',w:(new Date().getDay()+6)%7};
   const wm=/^wk([0-6])$/.exec(h);
   if(wm)return {r:'wday',w:+wm[1]};
@@ -953,9 +963,7 @@ function renderCulture(){
     +'<section class="cu-sec"><h2>予定・行事</h2>'
     +'<form class="cuform" id="cu-ev" autocomplete="off"><input type="text" id="cue-t" placeholder="行事・予定（例：国際交流会、打ち合わせ）" maxlength="200"><input type="date" id="cue-d" value="'+today+'"><textarea id="cue-n" placeholder="メモ（なくても可）"></textarea><p class="hint" id="cue-m" style="margin:0" aria-live="polite"></p><button class="btn" type="submit">追加する</button></form>'
     +'<div class="cu-list">'+(evs.length?evs.map(x=>'<div class="cu-item'+(x.done?' done':'')+'"><div><p class="cu-d">'+esc(cuDate(x.d))+(x.d&&x.d<today&&!x.done?'　（過ぎました）':'')+'</p><p class="cu-t">'+esc(x.t||'（題名なし）')+'</p>'+(x.n?'<p class="cu-n">'+esc(x.n)+'</p>':'')+'</div><div class="cu-btns"><button type="button" class="btn ghost" data-act="cu-done" data-id="'+x.id+'">'+(x.done?'もどす':'済み')+'</button>'+cuDelBtn('ev',x.id)+'</div></div>').join(''):'<p class="cu-empty">まだ予定はありません。</p>')+'</div></section>'
-    +'<section class="cu-sec"><h2>メンバー・係</h2>'
-    +'<form class="cuform" id="cu-mem" autocomplete="off"><input type="text" id="cum-n" placeholder="名前" maxlength="100"><input type="text" id="cum-r" placeholder="係・担当（例：司会、会計、掲示）" maxlength="200"><p class="hint" id="cum-m" style="margin:0" aria-live="polite"></p><button class="btn" type="submit">追加する</button></form>'
-    +'<div class="cu-list">'+(C.mem.length?C.mem.map(x=>'<div class="cu-item"><div><p class="cu-t">'+esc(x.n||'（名前なし）')+'</p>'+(x.r?'<p class="cu-n">'+esc(x.r)+'</p>':'')+'</div><div class="cu-btns">'+cuDelBtn('mem',x.id)+'</div></div>').join(''):'<p class="cu-empty">まだ登録がありません。</p>')+'</div></section>'
+    +'<section class="cu-sec"><h2>メンバー</h2><a class="btn cm-open" href="#culture-members">メンバー一覧（'+C.mem.length+'人）</a></section>'
     +'<section class="cu-sec"><h2>メモ・議事録</h2>'
     +'<form class="cuform" id="cu-note" autocomplete="off"><input type="text" id="cun-t" placeholder="題名（例：第1回 打ち合わせ）" maxlength="200"><input type="date" id="cun-d" value="'+today+'"><textarea id="cun-x" placeholder="話し合った内容、決まったこと"></textarea><p class="hint" id="cun-m" style="margin:0" aria-live="polite"></p><button class="btn" type="submit">保存する</button></form>'
     +'<div class="cu-list">'+(notes.length?notes.map(x=>'<div class="cu-item"><div><p class="cu-d">'+esc(cuDate(x.d))+'</p><p class="cu-t">'+esc(x.t||'（題名なし）')+'</p></div><div class="cu-btns">'+cuDelBtn('notes',x.id)+'</div><textarea class="cu-nt" data-id="'+x.id+'" aria-label="'+esc(x.t||'議事録')+'">'+esc(x.x)+'</textarea></div>').join(''):'<p class="cu-empty">まだ記録がありません。</p>')+'</div></section>'
@@ -963,12 +971,34 @@ function renderCulture(){
     +'<textarea class="cu-mine" id="cu-mine" placeholder="例：毎月の掲示づくり、行事の司会、留学生への連絡">'+esc(C.mine)+'</textarea></section>'
     +'<div class="actions"><button type="button" class="btn ghost" data-act="dy-lock">ロックする</button><a class="btn" href="#">最初の画面へ</a></div>';
 }
+const CU_ROLES=['企画係','会計係','広報係','ステージ係','音響係','デザイン係'];
+function renderCultureMembers(){
+  const head='<p class="crumb"><a href="#culture">← 文化交流委員</a></p><h1 class="pg">メンバー一覧</h1>';
+  if(!diaryUnlocked){app.innerHTML=head+lockHtml('文化交流委員のページ');return;}
+  const C=S.cul,cols=CU_ROLES.slice(),other=C.mem.filter(x=>CU_ROLES.indexOf(x.r)<0);
+  if(other.length)cols.push('その他');
+  const by=cols.map(r=>C.mem.filter(x=>r==='その他'?CU_ROLES.indexOf(x.r)<0:x.r===r));
+  const rows=Math.max(1,...by.map(a=>a.length));
+  let tb='<div class="cm-wrap"><table class="cm-tbl"><thead><tr>'+cols.map(r=>'<th scope="col">'+esc(r)+'</th>').join('')+'</tr></thead><tbody>';
+  for(let i=0;i<rows;i++){
+    tb+='<tr>'+by.map(a=>{const x=a[i];return '<td>'+(x?'<span class="cm-n">'+esc(x.n)+(x.r&&CU_ROLES.indexOf(x.r)<0?'（'+esc(x.r)+'）':'')+'</span><button type="button" class="cm-x" data-act="cu-del" data-k="mem" data-id="'+x.id+'" aria-label="'+esc(x.n)+'を削除">'+(cuArm==='mem'+x.id?'削除？':'×')+'</button>':'')+'</td>';}).join('')+'</tr>';
+  }
+  tb+='</tbody></table></div>';
+  app.innerHTML=head
+    +'<p class="hint" style="margin:8px 0 10px">係ごとに、メンバーが並びます。横にスクロールできます。</p>'+tb
+    +'<section class="cu-sec"><h2>メンバーを追加</h2><form class="cuform" id="cu-cm" autocomplete="off"><input type="text" id="cm-name" placeholder="名前" maxlength="100"><select id="cm-role" aria-label="係">'+CU_ROLES.map(r=>'<option>'+r+'</option>').join('')+'</select><p class="hint" id="cm-msg" style="margin:0" aria-live="polite"></p><button class="btn" type="submit">追加する</button></form></section>'
+    +'<div class="actions"><button type="button" class="btn ghost" data-act="dy-lock">ロックする</button><a class="btn" href="#culture">もどる</a></div>';
+}
 function cuSubmit(f){
   const C=S.cul,v=id=>(($(id)||{}).value||'').trim(),msg=id=>{const m=$(id);if(m)m.textContent='';return m;};
   if(f.id==='cu-ev'){
     const t=v('cue-t'),m=msg('cue-m');
     if(!t){m.textContent='行事・予定を書いてください。';return;}
     C.ev.push({id:'e'+uid(),d:v('cue-d'),t:t.slice(0,200),n:v('cue-n').slice(0,2000),done:false});
+  }else if(f.id==='cu-cm'){
+    const n=v('cm-name'),r=v('cm-role'),m=msg('cm-msg');
+    if(!n){m.textContent='名前を書いてください。';return;}
+    C.mem.push({id:'m'+uid(),n:n.slice(0,100),r:CU_ROLES.indexOf(r)>=0?r:CU_ROLES[0]});
   }else if(f.id==='cu-mem'){
     const n=v('cum-n'),m=msg('cum-m');
     if(!n){m.textContent='名前を書いてください。';return;}
@@ -1413,12 +1443,13 @@ function render(){
 }
 function renderMain(){
   rt=parseRoute(location.hash);
-  if(rt.r!=='diary'&&rt.r!=='day'&&rt.r!=='data'&&rt.r!=='culture'){diaryUnlocked=false;diaryIso='';diaryQ='';diaryMsg='';}
+  if(rt.r!=='diary'&&rt.r!=='day'&&rt.r!=='data'&&rt.r!=='culture'&&rt.r!=='cmem'){diaryUnlocked=false;diaryIso='';diaryQ='';diaryMsg='';}
   app.className='wrap';
   if(rt.r==='toc')renderToc();
   else if(rt.r==='diary')renderDiary();
   else if(rt.r==='data')renderData();
   else if(rt.r==='culture')renderCulture();
+  else if(rt.r==='cmem')renderCultureMembers();
   else if(rt.r==='wday')renderWeekDay(rt.w);
   else if(rt.r==='calendar')renderCalendar(rt.y,rt.m);
   else if(rt.r==='year')renderYear(rt.y);
