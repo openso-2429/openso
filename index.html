@@ -37,6 +37,9 @@
 .cuform select{width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-size:16px}
 .cu-menu{display:grid;gap:10px;margin-top:18px}
 .cu-menu .btn{width:100%;min-height:56px}
+.dxok{display:flex;gap:8px;align-items:flex-start;text-align:left;font-size:14px;max-width:360px}
+.lockbox .dxok input{width:auto;max-width:none;margin-top:3px;flex:none}
+.dxnote{display:block;margin-top:12px;padding:10px 14px;border:2px dashed var(--pink);border-radius:16px;color:var(--pink);font-weight:700;font-size:14px;text-decoration:none;text-align:center}
 </style></head><body>
 
 
@@ -441,7 +444,7 @@ body.locked>*:not(#applock){display:none!important}
 <p>予定や日記などのデータは、使っている端末の中だけに保存されます。アプリを開くには、パスワードが必要です。</p>
 <noscript><p>このアプリは、JavaScriptを有効にすると使えます。</p></noscript></main></div>
 <div id="alarm" hidden></div>
-<div id="appver">Ver 1.56</div>
+<div id="appver">Ver 1.57</div>
 <div class="wrap foot-wrap"><p class="foot" id="savestatus"></p></div>
 
 <script>
@@ -599,7 +602,7 @@ const SHOW_QUOTE=true;
 
 /* ---------- state ---------- */
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
-function emptyState(){return {v:2,plan:null,idx:{},tick:{},alarm:{},dmemo:{},sub:{},sum:{},miss:{},week:{},diary:{},cul:{ev:[],mem:[],notes:[],mine:''},theme:null,timer:null,log:[]};}
+function emptyState(){return {v:2,plan:null,idx:{},tick:{},alarm:{},dmemo:{},sub:{},sum:{},miss:{},week:{},diary:{},diaryE:{},dx:null,cul:{ev:[],mem:[],notes:[],mine:''},theme:null,timer:null,log:[]};}
 function cleanTask(t){
   if(!isObj(t)||typeof t.id!=='string')return null;
   const o={id:t.id};
@@ -617,6 +620,10 @@ function normalize(o){
   if(!isObj(o))return s;
   ['idx','tick','alarm','dmemo','sub','sum','miss','diary'].forEach(k=>{if(isObj(o[k]))s[k]=o[k];});
   if(o.theme==='dark'||o.theme==='light')s.theme=o.theme;
+  if(isObj(o.dx)&&isObj(o.dx.pub)&&isObj(o.dx.wpriv)&&typeof o.dx.salt==='string'&&typeof o.dx.wpriv.iv==='string'&&typeof o.dx.wpriv.ct==='string'&&Number.isInteger(o.dx.iter)&&o.dx.iter>=1000&&o.dx.iter<=5000000){
+    s.dx={v:1,salt:o.dx.salt,iter:o.dx.iter,pub:o.dx.pub,wpriv:{iv:o.dx.wpriv.iv,ct:o.dx.wpriv.ct}};
+    if(isObj(o.diaryE)){Object.keys(o.diaryE).forEach(k=>{const a=o.diaryE[k];if(Array.isArray(a)){const c=a.filter(x=>isObj(x)&&typeof x.w==='string'&&typeof x.iv==='string'&&typeof x.ct==='string').map(x=>({w:x.w,iv:x.iv,ct:x.ct}));if(c.length)s.diaryE[k]=c;}});}
+  }
   if(isObj(o.cul)){
     const C=o.cul,str=(v,n)=>typeof v==='string'?v.slice(0,n):'',arr=v=>Array.isArray(v)?v:[];
     s.cul.ev=arr(C.ev).filter(x=>isObj(x)&&typeof x.id==='string').map(x=>({id:x.id,d:/^\d{4}-\d{2}-\d{2}$/.test(x.d)?x.d:'',t:str(x.t,200),n:str(x.n,2000),done:!!x.done}));
@@ -679,7 +686,8 @@ applyView();
 let dirty=false, ref=null, saveTimer=null, writing=Promise.resolve();
 const getPlan=()=>S.plan||DEFAULT_PLAN;
 function ensurePlan(){if(!S.plan)S.plan=JSON.parse(JSON.stringify(DEFAULT_PLAN));return S.plan;}
-function writeLocal(){try{localStorage.setItem(LSK,JSON.stringify(S));}catch(e){}}
+function view(){if(!S.dx)return S;const c=Object.assign({},S);c.diary={};return c;}
+function writeLocal(){try{localStorage.setItem(LSK,JSON.stringify(view()));}catch(e){}}
 function setStatus(k){
   const m={saving:'保存中…',cloud:'保存済み（あなたのアカウントに保存）',local:'保存済み（この端末のみ）'};
   const el=$('savestatus');if(el)el.textContent=m[k]||'';
@@ -687,7 +695,7 @@ function setStatus(k){
 function touch(){dirty=true;writeLocal();setStatus('saving');clearTimeout(saveTimer);saveTimer=setTimeout(flush,700);}
 function flush(){
   if(!ref){setStatus('local');return;}
-  const snap=JSON.parse(JSON.stringify(S));
+  const snap=JSON.parse(JSON.stringify(view()));
   writing=writing.then(()=>ref.set(snap)).then(()=>setStatus('cloud')).catch(()=>setStatus('local'));
 }
 async function initDb(){
@@ -701,7 +709,7 @@ async function initDb(){
     const snap=await d.get();
     ref=d;
     if(dirty){flush();return;}
-    if(snap.exists){S=normalize(snap.data());writeLocal();applyTheme();render();}
+    if(snap.exists){S=normalize(snap.data());dxAdopt();writeLocal();applyTheme();render();}
     setStatus('cloud');
   }catch(e){ref=null;}
 }
@@ -752,7 +760,7 @@ function topbarHtml(){
     +'<nav class="tn" aria-label="ページ"><a id="tn-timer" href="#timer"'+(t?' class="run"':'')+'>'+(t?(t.run?'● ':'‖ ')+fmtTime(timerMs()):'タイマー')+'</a><a href="#progress">進み具合</a></nav></div>';
 }
 function musicHtml(){
-  return '<div class="music"><a class="btn music-btn" href="'+SPOTIFY+'" target="_blank" rel="noopener noreferrer" aria-label="音楽（Spotifyで開く）：'+esc(SONG)+'"><span class="mu-disc" aria-hidden="true"></span><span class="mu-body"><span class="mu-k">NOW PLAYING</span><span class="mu-t">音楽</span><span class="mu-s">'+esc(SONG)+'</span></span><span class="mu-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="mu-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span></a><a class="btn diary-btn" href="#diary"><span class="mu-t">日記</span><span class="mu-s">日付を選んで、その日の日記を見る・書く</span></a><a class="btn ghost data-btn" href="#data">データの書き出し・読み込み</a></div>';
+  return '<div class="music"><a class="btn music-btn" href="'+SPOTIFY+'" target="_blank" rel="noopener noreferrer" aria-label="音楽（Spotifyで開く）：'+esc(SONG)+'"><span class="mu-disc" aria-hidden="true"></span><span class="mu-body"><span class="mu-k">NOW PLAYING</span><span class="mu-t">音楽</span><span class="mu-s">'+esc(SONG)+'</span></span><span class="mu-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="mu-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span></a><a class="btn diary-btn" href="#diary"><span class="mu-t">日記</span><span class="mu-s">日付を選んで、その日の日記を見る・書く</span></a><a class="btn ghost data-btn" href="#data">データの書き出し・読み込み</a>'+(S.dx?'':'<a class="dxnote" href="#diary">🔒 日記はまだ暗号化されていません。タップして設定する</a>')+'</div>';
 }
 function scheduleHtml(){
   return '<section class="panel"><h2>試験日程</h2><ul class="sched">'+DAYS.map(d=>{
@@ -904,24 +912,167 @@ function sha256hex(str){
   }
   return h.map(x=>('00000000'+(x>>>0).toString(16)).slice(-8)).join('');
 }
+/* ----- diary encryption (AES-GCM + RSA-OAEP, key from password via PBKDF2) ----- */
+const b64=buf=>{const u=new Uint8Array(buf);let t='';for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(t);};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const cryptoOk=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues);
+let dxPriv=null,dxPubKey=null,dxPubFor=null,dxQ=Promise.resolve();
+const dxPending=new Set(),dxTimers={};
+async function dxKdf(pw,saltB64,iter){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:unb64(saltB64),iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function dxPub(){
+  if(dxPubFor!==S.dx.pub){dxPubKey=await crypto.subtle.importKey('jwk',S.dx.pub,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);dxPubFor=S.dx.pub;}
+  return dxPubKey;
+}
+async function dxEnc(text){
+  const pub=await dxPub();
+  const k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(text));
+  const w=await crypto.subtle.encrypt({name:'RSA-OAEP'},pub,await crypto.subtle.exportKey('raw',k));
+  return {w:b64(w),iv:b64(iv),ct:b64(ct)};
+}
+async function dxDec(c,priv){
+  const raw=await crypto.subtle.decrypt({name:'RSA-OAEP'},priv,unb64(c.w));
+  const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(c.iv)},k,unb64(c.ct)));
+}
+async function dxOpen(pw){
+  try{
+    const kk=await dxKdf(pw,S.dx.salt,S.dx.iter);
+    const pk=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(S.dx.wpriv.iv)},kk,unb64(S.dx.wpriv.ct));
+    return await crypto.subtle.importKey('pkcs8',pk,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+  }catch(e){return null;}
+}
+async function dxUnlock(pw){
+  const priv=await dxOpen(pw);if(!priv)return false;
+  const out={};
+  for(const k of Object.keys(S.diaryE)){
+    const parts=[];
+    for(const c of S.diaryE[k]){try{const t=await dxDec(c,priv);if(t)parts.push(t);}catch(e){}}
+    if(parts.length)out[k]=parts.join('\n\n');
+  }
+  dxPriv=priv;S.diary=out;return true;
+}
+async function dxStore(k,t){
+  if(!S.dx)return;
+  if(!String(t||'').trim())delete S.diaryE[k];else S.diaryE[k]=[await dxEnc(t)];
+  touch();
+}
+function dxDirty(k){
+  if(!S.dx){touch();return;}
+  dxPending.add(k);clearTimeout(dxTimers[k]);setStatus('saving');
+  dxTimers[k]=setTimeout(()=>{if(dxPending.delete(k)){const t=S.diary[k];dxQ=dxQ.then(()=>dxStore(k,t)).catch(()=>{});}},350);
+}
+function dxLockNow(){
+  const jobs=[...dxPending].map(k=>[k,S.diary[k]]);dxPending.clear();
+  Object.keys(dxTimers).forEach(k=>clearTimeout(dxTimers[k]));
+  jobs.forEach(j=>{dxQ=dxQ.then(()=>dxStore(j[0],j[1])).catch(()=>{});});
+  if(S.dx)S.diary={};
+  diaryUnlocked=false;dxPriv=null;
+}
+let eveChunk=null;
+function eveDirty(k,t){
+  clearTimeout(dxTimers['eve']);setStatus('saving');
+  dxTimers['eve']=setTimeout(()=>{dxQ=dxQ.then(async()=>{
+    const arr=S.diaryE[k]||(S.diaryE[k]=[]),i=eveChunk?arr.indexOf(eveChunk):-1;
+    if(!String(t).trim()){if(i>=0)arr.splice(i,1);eveChunk=null;if(!arr.length)delete S.diaryE[k];touch();return;}
+    const c=await dxEnc(t);if(i>=0)arr[i]=c;else arr.push(c);eveChunk=c;touch();
+  }).catch(()=>{});},350);
+}
+async function dxAdopt(){
+  if(!S.dx)return;
+  const ks=Object.keys(S.diary).filter(k=>String(S.diary[k]||'').trim());
+  const old=S.diary;S.diary={};diaryUnlocked=false;dxPriv=null;
+  for(const k of ks){try{(S.diaryE[k]||(S.diaryE[k]=[])).push(await dxEnc(String(old[k])));}catch(e){}}
+  if(ks.length)touch();
+}
+async function dxDoSetup(pw){
+  const kp=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['encrypt','decrypt']);
+  const salt=b64(crypto.getRandomValues(new Uint8Array(16))),iter=600000;
+  const wk=await dxKdf(pw,salt,iter);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},wk,await crypto.subtle.exportKey('pkcs8',kp.privateKey));
+  const dx={v:1,salt,iter,pub:await crypto.subtle.exportKey('jwk',kp.publicKey),wpriv:{iv:b64(iv),ct:b64(ct)}};
+  const priv=await crypto.subtle.importKey('pkcs8',await crypto.subtle.exportKey('pkcs8',kp.privateKey),{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+  const plain=S.diary,enc={};
+  const pubKey=await crypto.subtle.importKey('jwk',dx.pub,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+  for(const k of Object.keys(plain)){
+    const t=String(plain[k]||'');if(!t.trim())continue;
+    const kk=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']);
+    const iv2=crypto.getRandomValues(new Uint8Array(12));
+    const c2=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv2},kk,new TextEncoder().encode(t));
+    const w=await crypto.subtle.encrypt({name:'RSA-OAEP'},pubKey,await crypto.subtle.exportKey('raw',kk));
+    const chunk={w:b64(w),iv:b64(iv2),ct:b64(c2)};
+    if(await dxDec(chunk,priv)!==t)throw new Error('verify');
+    enc[k]=[chunk];
+  }
+  S.diaryE=enc;S.dx=dx;dxPubFor=null;dxPriv=priv;
+  try{localStorage.removeItem(LSK+'.prev');}catch(e){}
+  touch();
+}
+function setupHtml(what){
+  return '<form id="dx-setup" class="lockbox" autocomplete="off"><p class="lockic" aria-hidden="true">🔒</p><h2 class="lockh">'+(what||'日記')+'を暗号化します</h2>'
+    +'<p class="hint" style="margin:0;max-width:360px">はじめに、新しいパスワードを決めます。これで日記が、本当に暗号化されます。10文字以上で、名前や誕生日は使わないでください。</p>'
+    +'<input type="password" id="dx-old" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="いまのパスワード" aria-label="いまのパスワード">'
+    +'<input type="password" id="dx-p1" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="新しいパスワード（10文字以上）" aria-label="新しいパスワード">'
+    +'<input type="password" id="dx-p2" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="新しいパスワード（もう一度）" aria-label="新しいパスワード（もう一度）">'
+    +'<label class="dxok"><input type="checkbox" id="dx-ok"> <span>パスワードを忘れると、日記は誰にも戻せないことを理解しました</span></label>'
+    +'<p class="hint lockerr" id="dx-msg" aria-live="polite">'+esc(lockErr)+'</p><button type="submit" class="btn" id="dx-go">暗号化をはじめる</button></form>';
+}
 function lockHtml(what){
+  if(!S.dx)return setupHtml(what);
   return '<form id="dy-lock" class="lockbox" autocomplete="off"><p class="lockic" aria-hidden="true">🔒</p><h2 class="lockh">'+(what||'日記')+'はパスワードで守られています</h2>'
     +'<input type="password" id="dy-pw" name="dy-pw" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="パスワード" aria-label="パスワード">'
     +'<p class="hint lockerr" aria-live="polite">'+esc(lockErr)+'</p><button type="submit" class="btn">開く</button></form>';
+}
+async function dxSetupSubmit(){
+  const g=id=>(($(id)||{}).value||''),m=$('dx-msg'),btn=$('dx-go'),say=t=>{lockErr=t;if(m)m.textContent=t;};
+  const now=Date.now();if(now<lockWait)return;
+  if(!cryptoOk()){say('この環境では暗号化が使えません。');return;}
+  const old=g('dx-old'),p1=g('dx-p1'),p2=g('dx-p2');
+  if(sha256hex('openso-diary-v1:'+old)!==DIARY_HASH){lockWait=now+1500;say('いまのパスワードがちがいます。');return;}
+  if(p1.length<10){say('新しいパスワードは10文字以上にしてください。');return;}
+  if(p1!==p2){say('新しいパスワードが、2回で合っていません。');return;}
+  if(p1===old){say('いまのパスワードとは、別のものにしてください。');return;}
+  if(!($('dx-ok')||{}).checked){say('パスワードを忘れると戻せないことに、チェックを入れてください。');return;}
+  if(btn){btn.disabled=true;btn.textContent='暗号化しています…（数秒かかります）';}
+  try{await dxDoSetup(p1);diaryUnlocked=true;lockErr='';lockWait=0;render();}
+  catch(e){say('うまくいきませんでした。もう一度お試しください。');if(btn){btn.disabled=false;btn.textContent='暗号化をはじめる';}}
+}
+async function dxUnlockSubmit(){
+  const now=Date.now();
+  if(now<lockWait){lockErr='少し待ってからもう一度どうぞ。';render();return;}
+  const v=($('dy-pw')||{}).value||'';
+  const ok=cryptoOk()&&await dxUnlock(v);
+  if(ok){diaryUnlocked=true;lockErr='';lockWait=0;render();}
+  else{lockErr='パスワードがちがいます。';lockWait=Date.now()+1500;render();const q=$('dy-pw');if(q)q.focus();}
+}
+async function appUnlockSubmit(){
+  const now=Date.now();
+  if(now<lockWait)return;
+  const v=($('app-pw')||{}).value||'';
+  const ok=S.dx?(cryptoOk()&&!!(await dxOpen(v))):sha256hex('openso-diary-v1:'+v)===DIARY_HASH;
+  if(ok){
+    appLocked=false;const d=$('applock');if(d)d.remove();document.body.classList.remove('locked');lockWait=0;
+    render();startOpen();
+  }else{lockWait=Date.now()+1500;const m=$('app-err');if(m)m.textContent='パスワードがちがいます。';const q=$('app-pw');if(q){q.value='';q.focus();}}
 }
 
 
 /* ----- data export / import ----- */
 let dtArm=false;
-function exportText(){return JSON.stringify({app:'openso',version:1,exported:new Date().toISOString(),data:S},null,1);}
+function exportText(){return JSON.stringify({app:'openso',version:1,exported:new Date().toISOString(),data:view()},null,1);}
 function renderData(){
   const head='<p class="crumb"><a href="#">← 最初の画面</a></p><h1 class="pg">データ</h1>';
   if(!diaryUnlocked){app.innerHTML=head+lockHtml();return;}
   dtArm=false;
   app.innerHTML=head
-    +'<section class="blk"><h2 class="dth">書き出す</h2><p class="hint">予定・日記・メモ・記録をぜんぶ、1つのファイルにします。</p>'
+    +'<section class="blk"><h2 class="dth">書き出す</h2><p class="hint">予定・日記・メモ・記録をぜんぶ、1つのファイルにします。'+(S.dx?'日記は、暗号化されたまま入ります。':'')+'</p>'
     +'<div class="actions"><button type="button" class="btn" data-act="dt-save">ファイルに保存</button><button type="button" class="btn ghost" data-act="dt-copy">コピーする</button></div></section>'
-    +'<section class="blk"><h2 class="dth">読み込む</h2><p class="hint">書き出したファイルを選ぶか、コピーした内容を貼り付けます。今のデータは置きかえられます（元のデータは1つ前の分だけ端末に残ります）。</p>'
+    +'<section class="blk"><h2 class="dth">読み込む</h2><p class="hint">書き出したファイルを選ぶか、コピーした内容を貼り付けます。今のデータは置きかえられます（元のデータは1つ前の分だけ端末に残ります）。暗号化していない古いファイルの日記は、今の日記に足されて、暗号化されます。</p>'
     +'<input type="file" id="dt-file" accept=".json,application/json,text/plain" aria-label="ファイルを選ぶ">'
     +'<textarea id="dt-paste" rows="5" placeholder="ここに貼り付けても読み込めます"></textarea>'
     +'<div class="actions"><button type="button" class="btn" data-act="dt-import" id="dt-import">読み込む</button></div></section>'
@@ -949,8 +1100,11 @@ function dtImport(){
   if(o&&o.app==='openso'&&isObj(o.data))o=o.data;
   if(!isObj(o)||!(Array.isArray(o.plan)||isObj(o.diary)||isObj(o.week)||isObj(o.tick)||isObj(o.dmemo))){dtMsg('このファイルはOPENSOのデータではないようです。');dtArm=false;if(btn)btn.textContent='読み込む';return;}
   if(!dtArm){dtArm=true;if(btn)btn.textContent='もう一度押すと置きかえます';dtMsg('今のデータが置きかえられます。よければ、もう一度「読み込む」を押してください。');return;}
-  try{localStorage.setItem(LSK+'.prev',JSON.stringify(S));}catch(e){}
-  S=normalize(o);writeLocal();flush();applyTheme();
+  try{localStorage.setItem(LSK+'.prev',JSON.stringify(view()));}catch(e){}
+  const keepDx=S.dx,keepE=S.diaryE;
+  S=normalize(o);
+  if(keepDx&&!S.dx){S.dx=keepDx;S.diaryE=keepE;dxPubFor=null;}
+  dxAdopt();writeLocal();flush();applyTheme();
   dtArm=false;render();dtMsg('読み込みました。');
 }
 
@@ -1322,14 +1476,14 @@ function eveListHtml(){
 }
 let eveBase=null;
 function showEvening(ek,now){
-  eveBase=null;
+  eveBase=null;eveChunk=null;
   const el=$('alarm'),n=keyOfDate(now);
   alarmId=ek;alarmStore=true;
   el.className='';
   el.innerHTML='<div class="alarm-in evebox" role="dialog" aria-modal="true" aria-label="今日のふりかえり"><p class="label">夜9時20分</p>'
     +'<h2 class="eve-h">今日の予定は終わりましたか？</h2><div id="eve-list">'+eveListHtml()+'</div>'
     +'<h2 class="eve-h">今日の日記を書いてください</h2>'
-    +(S.diary[n]&&!diaryUnlocked?'<p class="hint" style="text-align:center">今日の日記は、すでに書いてあります。ここに書いた分は、あとに書き足されます。</p>':'')+'<textarea id="eve-diary" rows="5" placeholder="今日あったこと、思ったこと、明日のこと">'+(diaryUnlocked?esc(S.diary[n]||''):'')+'</textarea>'
+    +(((S.dx?(S.diaryE[n]&&S.diaryE[n].length):S.diary[n])&&!diaryUnlocked)?'<p class="hint" style="text-align:center">今日の日記は、すでに書いてあります。ここに書いた分は、あとに書き足されます。</p>':'')+'<textarea id="eve-diary" rows="5" placeholder="今日あったこと、思ったこと、明日のこと">'+(diaryUnlocked?esc(S.diary[n]||''):'')+'</textarea>'
     +'<div class="al-btns"><button type="button" class="btn next" data-act="dismiss">保存して閉じる</button></div></div>';
   el.hidden=false;
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
@@ -1474,7 +1628,7 @@ function render(){
 }
 function renderMain(){
   rt=parseRoute(location.hash);
-  if(rt.r!=='diary'&&rt.r!=='day'&&rt.r!=='data'&&rt.r!=='culture'&&rt.r!=='cmem'&&rt.r!=='cev'&&rt.r!=='cnotes'&&rt.r!=='cmine'){diaryUnlocked=false;diaryIso='';diaryQ='';diaryMsg='';}
+  if(rt.r!=='diary'&&rt.r!=='day'&&rt.r!=='data'&&rt.r!=='culture'&&rt.r!=='cmem'&&rt.r!=='cev'&&rt.r!=='cnotes'&&rt.r!=='cmine'){dxLockNow();diaryIso='';diaryQ='';diaryMsg='';}
   app.className='wrap';
   if(rt.r==='toc')renderToc();
   else if(rt.r==='diary')renderDiary();
@@ -1536,7 +1690,7 @@ document.addEventListener('click',e=>{
     if(pl&&pr)pr.textContent=pl.tasks.filter(x=>S.tick[x.id]).length+' / '+pl.tasks.length+' 完了（丸をタップで完了）';
   }
   else if(a==='task-edit'){editId=b.dataset.id;delArm=false;render();}
-  else if(a==='dy-lock'){diaryUnlocked=false;lockErr='';diaryIso='';diaryQ='';diaryMsg='';render();}
+  else if(a==='dy-lock'){dxLockNow();lockErr='';diaryIso='';diaryQ='';diaryMsg='';render();}
   else if(a==='dt-save')dtSave();
   else if(a==='dt-copy')dtCopy();
   else if(a==='dt-import')dtImport();
@@ -1629,32 +1783,15 @@ document.addEventListener('submit',e=>{
     const lk=document.createElement('a');lk.href='#'+hashOfKey(k);lk.textContent='その日のページを開く';if(pf==='a')lk.addEventListener('click',()=>dismissAlarm());msg.appendChild(lk);
     return;
   }
-  if(e.target.id==='app-lock'){
-    e.preventDefault();
-    const now=Date.now();
-    if(now<lockWait)return;
-    const v=($('app-pw')||{}).value||'';
-    if(sha256hex('openso-diary-v1:'+v)===DIARY_HASH){
-      appLocked=false;const d=$('applock');if(d)d.remove();document.body.classList.remove('locked');lockWait=0;
-      render();startOpen();
-    }else{lockWait=now+1500;const m=$('app-err');if(m)m.textContent='パスワードがちがいます。';const q=$('app-pw');if(q){q.value='';q.focus();}}
-    return;
-  }
+  if(e.target.id==='app-lock'){e.preventDefault();appUnlockSubmit();return;}
+  if(e.target.id==='dx-setup'){e.preventDefault();dxSetupSubmit();return;}
   if(e.target.id==='dy-search'){
     e.preventDefault();
     const q=$('dy-q');diaryQ=q?q.value:'';applyDiaryQ();render();
     const q2=$('dy-q');if(q2&&!diaryIso)q2.focus();
     return;
   }
-  if(e.target.id==='dy-lock'){
-    e.preventDefault();
-    const now=Date.now();
-    if(now<lockWait){lockErr='少し待ってからもう一度どうぞ。';render();return;}
-    const v=($('dy-pw')||{}).value||'';
-    if(sha256hex('openso-diary-v1:'+v)===DIARY_HASH){diaryUnlocked=true;lockErr='';lockWait=0;render();}
-    else{lockErr='パスワードがちがいます。';lockWait=now+1500;render();const q=$('dy-pw');if(q)q.focus();}
-    return;
-  }
+  if(e.target.id==='dy-lock'){e.preventDefault();dxUnlockSubmit();return;}
   if(e.target.id!=='task-form'||(rt.r!=='day'&&rt.r!=='wday')||editId===null)return;
   const time=$('tf-time').value,s=$('tf-s').value.trim(),t=$('tf-t').value.trim();
   let end=$('tf-end').value;
@@ -1707,13 +1844,17 @@ document.addEventListener('input',e=>{
       const q2=$('dy-q');if(q2&&!diaryIso)q2.focus();
     }
   }else if(el.id==='dy-text'&&rt.r==='diary'){
-    const a=/^(\d{4})-(\d{2})-(\d{2})$/.exec(diaryIso);if(a){const k=keyOf(+a[1],+a[2]-1,+a[3]);if(validKey(k)){S.diary[k]=el.value;touch();}}
+    const a=/^(\d{4})-(\d{2})-(\d{2})$/.exec(diaryIso);if(a){const k=keyOf(+a[1],+a[2]-1,+a[3]);if(validKey(k)){S.diary[k]=el.value;dxDirty(k);}}
   }else if(el.id==='eve-diary'){
     const k=keyOfDate(new Date());
-    if(eveBase===null)eveBase=diaryUnlocked?'':String(S.diary[k]||'');
-    S.diary[k]=eveBase&&el.value?eveBase+'\n\n'+el.value:(eveBase||el.value);touch();
+    if(S.dx&&!diaryUnlocked){eveDirty(k,el.value);}
+    else if(S.dx){S.diary[k]=el.value;dxDirty(k);}
+    else{
+      if(eveBase===null)eveBase=diaryUnlocked?'':String(S.diary[k]||'');
+      S.diary[k]=eveBase&&el.value?eveBase+'\n\n'+el.value:(eveBase||el.value);touch();
+    }
   }else if(el.id==='diary'&&rt.r==='day'){
-    S.diary[rt.n]=el.value;touch();
+    S.diary[rt.n]=el.value;dxDirty(rt.n);
   }else if(el.id==='cu-mine'&&rt.r==='cmine'){
     S.cul.mine=el.value.slice(0,20000);touch();
   }else if(el.classList&&el.classList.contains('cu-nt')&&rt.r==='cnotes'){
