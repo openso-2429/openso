@@ -469,7 +469,7 @@ body.locked>*:not(#applock){display:none!important}
 <p>予定や日記などのデータは、使っている端末の中だけに保存されます。アプリを開くには、パスワードが必要です。</p>
 <noscript><p>このアプリは、JavaScriptを有効にすると使えます。</p></noscript></main></div>
 <div id="alarm" hidden></div>
-<div id="appver">Ver 1.58</div>
+<div id="appver">Ver 1.59</div>
 <div class="wrap foot-wrap"><p class="foot" id="savestatus"></p></div>
 
 <script>
@@ -794,7 +794,7 @@ function topbarHtml(){
     +'<nav class="tn" aria-label="ページ"><a id="tn-timer" href="#timer"'+(t?' class="run"':'')+'>'+(t?(t.run?'● ':'‖ ')+fmtTime(timerMs()):'タイマー')+'</a><a href="#progress">進み具合</a></nav></div>';
 }
 function musicHtml(){
-  return '<div class="music"><a class="btn music-btn" href="'+SPOTIFY+'" target="_blank" rel="noopener noreferrer" aria-label="音楽（Spotifyで開く）：'+esc(SONG)+'"><span class="mu-disc" aria-hidden="true"></span><span class="mu-body"><span class="mu-k">NOW PLAYING</span><span class="mu-t">音楽</span><span class="mu-s">'+esc(SONG)+'</span></span><span class="mu-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="mu-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span></a><a class="btn diary-btn" href="#diary"><span class="mu-t">日記</span><span class="mu-s">日付を選んで、その日の日記を見る・書く</span></a><a class="btn ghost data-btn" href="#usage">使用時間（グラフ）</a><a class="btn ghost data-btn" href="#data">データの書き出し・読み込み</a><a class="btn ghost data-btn" href="#usage">使用時間のグラフ</a>'+(S.dx?'':'<a class="dxnote" href="#diary">🔒 日記はまだ暗号化されていません。タップして設定する</a>')+'</div>';
+  return '<div class="music"><a class="btn music-btn" href="'+SPOTIFY+'" target="_blank" rel="noopener noreferrer" aria-label="音楽（Spotifyで開く）：'+esc(SONG)+'"><span class="mu-disc" aria-hidden="true"></span><span class="mu-body"><span class="mu-k">NOW PLAYING</span><span class="mu-t">音楽</span><span class="mu-s">'+esc(SONG)+'</span></span><span class="mu-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="mu-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></span></a><a class="btn diary-btn" href="#diary"><span class="mu-t">日記</span><span class="mu-s">日付を選んで、その日の日記を見る・書く</span></a><a class="btn ghost data-btn" href="#usage">使用時間（グラフ）</a><a class="btn ghost data-btn" href="#data">データの書き出し・読み込み</a>'+(S.dx?'':'<a class="dxnote" href="#diary">🔒 日記はまだ暗号化されていません。タップして設定する</a>')+'</div>';
 }
 function scheduleHtml(){
   return '<section class="panel"><h2>試験日程</h2><ul class="sched">'+DAYS.map(d=>{
