@@ -33,6 +33,11 @@
 .cm-tbl th{background:var(--surface-2);font-weight:900;white-space:nowrap}
 .cm-tbl td{height:44px}
 .cm-n{font-weight:700;overflow-wrap:anywhere}
+.cm-i{display:block;appearance:none;border:0;background:transparent;padding:2px 0;margin-top:2px;font:inherit;font-size:12px;font-weight:700;color:var(--ink-2);cursor:pointer;text-align:left;min-height:28px}.cm-i.no{text-decoration:underline;font-weight:400}
+.cm-ed{display:grid;gap:6px;margin-top:6px}.cm-ed select,.cm-ed input{min-width:0;width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:16px}.cm-edb{display:flex;gap:6px}.cm-edb .btn{min-height:40px;padding:2px 14px;font-size:14px}
+.cm-chair{display:flex;align-items:baseline;gap:10px;margin:10px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.cm-chair span{font-size:13px;font-weight:700;color:var(--ink-2)}.cm-chair b{font-size:20px;font-weight:900}
+.cm-desc{margin:8px 0 0}.cm-desc dt{font-weight:900;font-size:16px;margin-top:12px}.cm-desc dd{margin:2px 0 0;font-size:15px;color:var(--ink-2);overflow-wrap:anywhere}
+.selfh{font-size:22px;font-weight:900;margin:28px 0 6px}
 .cm-x{appearance:none;border:0;background:transparent;color:var(--ink-2);font-size:14px;font-weight:700;cursor:pointer;padding:0 4px;margin-left:6px}
 .cuform select{width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-size:16px}
 .cu-menu{display:grid;gap:10px;margin-top:18px}
@@ -469,7 +474,7 @@ body.locked>*:not(#applock){display:none!important}
 <p>予定や日記などのデータは、使っている端末の中だけに保存されます。アプリを開くには、パスワードが必要です。</p>
 <noscript><p>このアプリは、JavaScriptを有効にすると使えます。</p></noscript></main></div>
 <div id="alarm" hidden></div>
-<div id="appver">Ver 1.59</div>
+<div id="appver">Ver 1.61</div>
 <div class="wrap foot-wrap"><p class="foot" id="savestatus"></p></div>
 
 <script>
@@ -507,6 +512,7 @@ function modeOf(now,preview){
 function parseRoute(hash){
   const h=String(hash||'').replace(/^#/,'');
   if(h==='toc')return {r:'toc'};
+  {const m=/^self([0-9])$/.exec(h);if(m&&+m[1]<5)return {r:'self',n:+m[1]};}
   if(h==='diary')return {r:'diary'};
   if(h==='data')return {r:'data'};
   if(h==='usage')return {r:'usage'};
@@ -629,7 +635,7 @@ const SHOW_QUOTE=true;
 /* ---------- state ---------- */
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
 const USE_CATS=['home','calendar','study','wday','diary','culture','data','other'];
-function emptyState(){return {v:2,plan:null,idx:{},tick:{},alarm:{},dmemo:{},sub:{},sum:{},miss:{},week:{},diary:{},diaryE:{},dx:null,use:{},cul:{ev:[],mem:[],notes:[],mine:''},theme:null,timer:null,log:[]};}
+function emptyState(){return {v:2,plan:null,idx:{},tick:{},alarm:{},dmemo:{},sub:{},sum:{},miss:{},self:{},week:{},diary:{},diaryE:{},dx:null,use:{},cul:{ev:[],mem:[],notes:[],mine:''},theme:null,timer:null,log:[]};}
 function cleanTask(t){
   if(!isObj(t)||typeof t.id!=='string')return null;
   const o={id:t.id};
@@ -645,7 +651,7 @@ function cleanTask(t){
 function normalize(o){
   const s=emptyState();
   if(!isObj(o))return s;
-  ['idx','tick','alarm','dmemo','sub','sum','miss','diary'].forEach(k=>{if(isObj(o[k]))s[k]=o[k];});
+  ['idx','tick','alarm','dmemo','sub','sum','miss','self','diary'].forEach(k=>{if(isObj(o[k]))s[k]=o[k];});
   if(o.theme==='dark'||o.theme==='light')s.theme=o.theme;
   if(isObj(o.dx)&&isObj(o.dx.pub)&&isObj(o.dx.wpriv)&&typeof o.dx.salt==='string'&&typeof o.dx.wpriv.iv==='string'&&typeof o.dx.wpriv.ct==='string'&&Number.isInteger(o.dx.iter)&&o.dx.iter>=1000&&o.dx.iter<=5000000){
     s.dx={v:1,salt:o.dx.salt,iter:o.dx.iter,pub:o.dx.pub,wpriv:{iv:o.dx.wpriv.iv,ct:o.dx.wpriv.ct}};
@@ -661,7 +667,7 @@ function normalize(o){
   if(isObj(o.cul)){
     const C=o.cul,str=(v,n)=>typeof v==='string'?v.slice(0,n):'',arr=v=>Array.isArray(v)?v:[];
     s.cul.ev=arr(C.ev).filter(x=>isObj(x)&&typeof x.id==='string').map(x=>({id:x.id,d:/^\d{4}-\d{2}-\d{2}$/.test(x.d)?x.d:'',t:str(x.t,200),n:str(x.n,2000),done:!!x.done}));
-    s.cul.mem=arr(C.mem).filter(x=>isObj(x)&&typeof x.id==='string').map(x=>({id:x.id,n:str(x.n,100),r:({'会計係':'設営係','デザイン係':'装飾係'})[str(x.r,200)]||str(x.r,200)}));
+    s.cul.mem=arr(C.mem).filter(x=>isObj(x)&&typeof x.id==='string').map(x=>({id:x.id,n:str(x.n,100),r:({'会計係':'設営係','デザイン係':'装飾係'})[str(x.r,200)]||str(x.r,200),g:(['男','女','その他'].indexOf(x.g)>=0?x.g:''),y:str(x.y,20)}));
     s.cul.notes=arr(C.notes).filter(x=>isObj(x)&&typeof x.id==='string').map(x=>({id:x.id,d:/^\d{4}-\d{2}-\d{2}$/.test(x.d)?x.d:'',t:str(x.t,200),x:str(x.x,20000)}));
     s.cul.mine=str(C.mine,20000);
   }
@@ -879,7 +885,22 @@ function renderDone(){
 /* ----- table of contents ----- */
 function renderToc(){
   app.innerHTML='<p class="crumb"><a href="#">← 最初の画面</a></p><h1 class="pg">教科</h1><p class="lead">教科を選ぶと、その教科のページが開きます。</p>'
-    +'<section class="tday"><div class="tgrid">'+FLAT.map((f,i)=>'<a class="tbtn" href="#s'+f.di+'-'+f.si+'"><span class="no">'+(i+1)+'</span><span class="nm">'+esc(f.name)+'</span></a>').join('')+'</div></section>';
+    +'<section class="tday"><div class="tgrid">'+FLAT.map((f,i)=>'<a class="tbtn" href="#s'+f.di+'-'+f.si+'"><span class="no">'+(i+1)+'</span><span class="nm">'+esc(f.name)+'</span></a>').join('')+'</div></section>'
+    +'<h2 class="selfh">自主学習</h2><p class="lead" style="margin-top:0">試験とは別に、自分で進める勉強です。</p>'
+    +'<section class="tday"><div class="tgrid">'+SELF.map((n,i)=>'<a class="tbtn" href="#self'+i+'"><span class="no">'+(i+1)+'</span><span class="nm">'+esc(n)+'</span></a>').join('')+'</div></section>';
+}
+const SELF=['英検準1級','数A','数I','化学基礎','経済'];
+function renderSelf(n){
+  const name=SELF[n],o=S.self[n]||{};
+  const ta=(f,label,ph,rows)=>'<div class="blk"><label for="sf-'+f+'">'+label+'</label><textarea class="sf" id="sf-'+f+'" data-f="'+f+'" rows="'+rows+'" placeholder="'+esc(ph)+'">'+esc(typeof o[f]==='string'?o[f]:'')+'</textarea></div>';
+  app.innerHTML='<p class="crumb"><a href="#toc">← 目次</a></p>'
+    +'<section class="stage"><span class="dayno">自主学習</span><h1 class="big">'+esc(name)+'</h1>'
+    +ta('goal','目標','例：○月の試験までに合格、問題集を1周する',3)
+    +ta('scope','学習範囲','例：どの本の、どこまでやるか',4)
+    +ta('mat','使う教材','例：参考書の名前、問題集、アプリ',3)
+    +ta('memo','メモ・進み具合','わかったこと、わからなかったこと、次にやること',6)
+    +'<div class="blk"><div class="actions" style="margin-top:0"><button type="button" class="btn" data-act="timer-go" data-s="'+esc(name)+'">タイマーを始める</button></div></div>'
+    +'<div class="actions"><a class="btn" href="#toc">目次へ</a></div></section>';
 }
 
 
@@ -1149,7 +1170,7 @@ const USE_COLOR={home:'var(--u1)',calendar:'var(--u2)',study:'var(--u3)',wday:'v
 function useCat(r){
   if(r==='home')return 'home';
   if(r==='calendar'||r==='year'||r==='day')return 'calendar';
-  if(r==='toc'||r==='subject'||r==='miss'||r==='progress'||r==='timer')return 'study';
+  if(r==='toc'||r==='subject'||r==='self'||r==='miss'||r==='progress'||r==='timer')return 'study';
   if(r==='wday')return 'wday';
   if(r==='diary')return 'diary';
   if(r==='culture'||r==='cmem'||r==='cev'||r==='cnotes'||r==='cmine')return 'culture';
@@ -1230,7 +1251,7 @@ function renderUsage(){
   app.innerHTML=h;
 }
 
-let cuArm='';
+let cuArm='',cmEdit='';
 const cuDate=iso=>{const a=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!a)return '日付なし';const t=new Date(+a[1],+a[2]-1,+a[3]);return +a[1]+'年'+(+a[2])+'月'+(+a[3])+'日（'+WDN[t.getDay()]+'）';};
 function cuDelBtn(kind,id){const on=cuArm===kind+id;return '<button type="button" class="btn ghost" data-act="cu-del" data-k="'+kind+'" data-id="'+id+'">'+(on?'もう一度で削除':'削除')+'</button>';}
 let cuFlash='';
@@ -1295,6 +1316,12 @@ function renderCuMine(){
     +cuBack();
 }
 const CU_ROLES=['企画係','設営係','広報係','ステージ係','装飾係'];
+function cmInfo(x){
+  if(cmEdit===x.id)return '<div class="cm-ed"><select id="cme-g" aria-label="性別"><option value="">性別（未設定）</option>'+['男','女','その他'].map(g=>'<option'+(x.g===g?' selected':'')+'>'+g+'</option>').join('')+'</select><input type="text" id="cme-y" maxlength="20" placeholder="学年（例：2年）" value="'+esc(x.y||'')+'" aria-label="学年"><div class="cm-edb"><button type="button" class="btn" data-act="cm-save" data-id="'+x.id+'">保存</button><button type="button" class="btn ghost" data-act="cm-edit" data-id="">やめる</button></div></div>';
+  const t=[x.g,x.y].filter(Boolean).join('・');
+  return '<button type="button" class="cm-i'+(t?'':' no')+'" data-act="cm-edit" data-id="'+x.id+'" aria-label="'+esc(x.n)+'の性別・学年を入れる">'+(t?esc(t):'性別・学年を入れる')+'</button>';
+}
+const CU_DESC=[['企画係','主に文化交流委員の運営、オープンディ・ジャパイブの取りまとめ'],['設営係','主にオープンディの仕事（ペンキ、会計、教室移動）'],['広報係','インスタの動画を作成、編集、投稿'],['装飾係','主にオープンディの大看板や学校行事の装飾'],['ステージ係','音響や照明など、ステージ関係の仕事']];
 function renderCultureMembers(){
   const head='<p class="crumb"><a href="#culture">← 文化交流委員</a></p><h1 class="pg">メンバー一覧</h1>';
   if(!diaryUnlocked){app.innerHTML=head+lockHtml('文化交流委員のページ');return;}
@@ -1304,12 +1331,14 @@ function renderCultureMembers(){
   const rows=Math.max(1,...by.map(a=>a.length));
   let tb='<div class="cm-wrap"><table class="cm-tbl"><thead><tr>'+cols.map(r=>'<th scope="col">'+esc(r)+'</th>').join('')+'</tr></thead><tbody>';
   for(let i=0;i<rows;i++){
-    tb+='<tr>'+by.map(a=>{const x=a[i];return '<td>'+(x?'<span class="cm-n">'+esc(x.n)+(x.r&&CU_ROLES.indexOf(x.r)<0?'（'+esc(x.r)+'）':'')+'</span><button type="button" class="cm-x" data-act="cu-del" data-k="mem" data-id="'+x.id+'" aria-label="'+esc(x.n)+'を削除">'+(cuArm==='mem'+x.id?'削除？':'×')+'</button>':'')+'</td>';}).join('')+'</tr>';
+    tb+='<tr>'+by.map(a=>{const x=a[i];return '<td>'+(x?'<span class="cm-n">'+esc(x.n)+(x.r&&CU_ROLES.indexOf(x.r)<0?'（'+esc(x.r)+'）':'')+'</span>'+cmInfo(x)+'<button type="button" class="cm-x" data-act="cu-del" data-k="mem" data-id="'+x.id+'" aria-label="'+esc(x.n)+'を削除">'+(cuArm==='mem'+x.id?'削除？':'×')+'</button>':'')+'</td>';}).join('')+'</tr>';
   }
   tb+='</tbody></table></div>';
   app.innerHTML=head
+    +'<p class="cm-chair"><span>文化交流委員長</span><b>村石</b></p>'
     +'<p class="hint" style="margin:8px 0 10px">係ごとに、メンバーが並びます。横にスクロールできます。</p>'+tb
-    +'<section class="cu-sec"><h2>メンバーを追加</h2><form class="cuform" id="cu-cm" autocomplete="off"><input type="text" id="cm-name" placeholder="名前" maxlength="100"><select id="cm-role" aria-label="係">'+CU_ROLES.map(r=>'<option>'+r+'</option>').join('')+'</select><p class="hint" id="cm-msg" style="margin:0" aria-live="polite"></p><button class="btn" type="submit">追加する</button></form></section>'
+    +'<section class="cu-sec"><h2>係の仕事</h2><dl class="cm-desc">'+CU_DESC.map(d=>'<dt>'+d[0]+'</dt><dd>'+d[1]+'</dd>').join('')+'</dl></section>'
+    +'<section class="cu-sec"><h2>メンバーを追加</h2><form class="cuform" id="cu-cm" autocomplete="off"><input type="text" id="cm-name" placeholder="名前" maxlength="100"><select id="cm-role" aria-label="係">'+CU_ROLES.map(r=>'<option>'+r+'</option>').join('')+'</select><select id="cm-g" aria-label="性別"><option value="">性別（未設定）</option><option>男</option><option>女</option><option>その他</option></select><input type="text" id="cm-y" maxlength="20" placeholder="学年（例：2年）" aria-label="学年"><p class="hint" id="cm-msg" style="margin:0" aria-live="polite"></p><button class="btn" type="submit">追加する</button></form></section>'
     +'<div class="actions"><button type="button" class="btn ghost" data-act="dy-lock">ロックする</button><a class="btn" href="#culture">もどる</a></div>';
 }
 function cuSubmit(f){
@@ -1321,11 +1350,11 @@ function cuSubmit(f){
   }else if(f.id==='cu-cm'){
     const n=v('cm-name'),r=v('cm-role'),m=msg('cm-msg');
     if(!n){m.textContent='名前を書いてください。';return;}
-    C.mem.push({id:'m'+uid(),n:n.slice(0,100),r:CU_ROLES.indexOf(r)>=0?r:CU_ROLES[0]});
+    C.mem.push({id:'m'+uid(),n:n.slice(0,100),r:CU_ROLES.indexOf(r)>=0?r:CU_ROLES[0],g:['男','女','その他'].indexOf(v('cm-g'))>=0?v('cm-g'):'',y:v('cm-y').slice(0,20)});
   }else if(f.id==='cu-mem'){
     const n=v('cum-n'),m=msg('cum-m');
     if(!n){m.textContent='名前を書いてください。';return;}
-    C.mem.push({id:'m'+uid(),n:n.slice(0,100),r:v('cum-r').slice(0,200)});
+    C.mem.push({id:'m'+uid(),n:n.slice(0,100),r:v('cum-r').slice(0,200),g:'',y:''});
   }else if(f.id==='cu-note'){
     const t=v('cun-t'),x=($('cun-x')||{}).value||'',m=msg('cun-m');
     if(!t&&!x.trim()){m.textContent='題名か内容を書いてください。';return;}
@@ -1375,7 +1404,8 @@ function renderSubject(di,si){
   app.innerHTML='<p class="crumb"><a href="#toc">← 目次</a></p>'
     +'<section class="stage"><span class="dayno">教科 '+(fi+1)+' / '+FLAT.length+'</span>'
     +'<h1 class="big">'+esc(name)+'</h1>'
-    +ta('scope','試験範囲','例：教科書 p.○〜○、ワーク ○○',4)
+    +ta('scope','学習範囲','例：授業で進んだところ、自分で勉強するところ',4)
+    +ta('exam','試験範囲','例：教科書 p.○〜○、ワーク ○○（テストが決まったら書く）',4)
     +ta('content','試験の内容','例：形式（記述・選択）、時間、配点、よく出る分野',4)
     +(isBio({s:name})?'<div class="blk"><span class="lab">Exam Prep</span><div class="actions" style="margin-top:0"><a class="btn ext" href="'+EXAM_PREP+'" target="_blank" rel="noopener noreferrer">Exam Prep を開く</a></div></div>':'')
     +'<div class="row2">'+ta('memo','メモ','気づいたこと、覚えておきたいこと',5)+ta('hw','宿題','出された宿題、提出日',5)+'</div>'
@@ -1799,6 +1829,7 @@ function renderMain(){
   else if(rt.r==='calendar')renderCalendar(rt.y,rt.m);
   else if(rt.r==='year')renderYear(rt.y);
   else if(rt.r==='subject')renderSubject(rt.di,rt.si);
+  else if(rt.r==='self')renderSelf(rt.n);
   else if(rt.r==='day')renderStudy(rt.n);
   else if(rt.r==='timer')renderTimer();
   else if(rt.r==='progress')renderProgress();
@@ -1876,6 +1907,8 @@ document.addEventListener('click',e=>{
   else if(a==='use-o'){const v=+b.dataset.v;useOff=v===0?0:Math.min(0,useOff+v);useSel='';render();}
   else if(a==='use-d'){useSel=b.dataset.k;render();}
   else if(a==='cu-done'){const x=S.cul.ev.find(y=>y.id===b.dataset.id);if(x){x.done=!x.done;touch();render();}}
+  else if(a==='cm-edit'){cmEdit=b.dataset.id||'';render();}
+  else if(a==='cm-save'){const m=S.cul.mem.find(y=>y.id===b.dataset.id);if(m){const g=($('cme-g')||{}).value||'';m.g=['男','女','その他'].indexOf(g)>=0?g:'';m.y=(($('cme-y')||{}).value||'').trim().slice(0,20);touch();}cmEdit='';render();}
   else if(a==='cu-del'){
     const key=b.dataset.k+b.dataset.id;
     if(cuArm!==key){cuArm=key;render();}
@@ -1992,7 +2025,9 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{
   const el=e.target;
-  if(el.classList&&el.classList.contains('sf')&&rt.r==='subject'){
+  if(el.classList&&el.classList.contains('sf')&&rt.r==='self'){
+    const o=S.self[rt.n]||(S.self[rt.n]={});o[el.dataset.f]=el.value;touch();
+  }else if(el.classList&&el.classList.contains('sf')&&rt.r==='subject'){
     const k=rt.di+'-'+rt.si,o=S.sub[k]||(S.sub[k]={});
     o[el.dataset.f]=el.value;touch();
   }else if(el.classList&&el.classList.contains('mf')&&rt.r==='miss'){
