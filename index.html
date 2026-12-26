@@ -44,6 +44,7 @@
 .hi-l{list-style:none;margin:0;padding:0;display:grid;gap:4px}.hi-l a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;color:inherit;text-decoration:none;padding:4px 0;min-height:36px;align-items:center}
 .hi-n{font-weight:900;font-size:16px;overflow-wrap:anywhere}.hi-d{font-weight:700;font-size:14px;color:var(--blue);white-space:nowrap}.hi-r{grid-column:1/-1;font-size:13px;color:var(--ink-2);overflow-wrap:anywhere}
 .hi-box.ex{border-left:5px solid var(--blue)}.hi-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:4px 0}.cc .ce.ex{background:var(--blue);color:#fff}
+.ex-cd{margin:6px 0 2px;font-size:clamp(20px,calc(var(--vw)*5.4),30px);font-weight:900;color:var(--blue);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .self-tot{margin:6px 0;font-size:16px}.self-tot b{font-size:26px;font-weight:900}
 .selfh{font-size:22px;font-weight:900;margin:28px 0 6px}
 .cm-x{appearance:none;border:0;background:transparent;color:var(--ink-2);font-size:14px;font-weight:700;cursor:pointer;padding:0 4px;margin-left:6px}
@@ -482,7 +483,7 @@ body.locked>*:not(#applock){display:none!important}
 <p>予定や日記などのデータは、使っている端末の中だけに保存されます。アプリを開くには、パスワードが必要です。</p>
 <noscript><p>このアプリは、JavaScriptを有効にすると使えます。</p></noscript></main></div>
 <div id="alarm" hidden></div>
-<div id="appver">Ver 1.65</div>
+<div id="appver">Ver 1.66</div>
 <div class="wrap foot-wrap"><p class="foot" id="savestatus"></p></div>
 
 <script>
@@ -856,9 +857,15 @@ const daysTo=iso=>{const a=iso.split('-').map(Number),t=new Date();return Math.r
 const mdOf=iso=>(+iso.slice(5,7))+'/'+(+iso.slice(8,10));
 const EXAM_START='2027-02-26',EXAM_END='2027-03-02';
 const inExam=iso=>iso>=EXAM_START&&iso<=EXAM_END;
+const examMs=()=>{const a=EXAM_START.split('-').map(Number);return new Date(a[0],a[1]-1,a[2],0,0,0).getTime()-Date.now();};
+function examCdText(){
+  const ms=examMs();if(ms<=0)return '';
+  const t=Math.floor(ms/1000),d=Math.floor(t/86400),h=Math.floor(t%86400/3600),m=Math.floor(t%3600/60),sc=t%60;
+  return 'あと '+d+'日 '+h+'時間 '+m+'分 '+sc+'秒';
+}
 function homeInfoHtml(){
   const td=localIso(new Date());let h='';
-  if(td<=EXAM_END){const n=daysTo(EXAM_START),inn=td>=EXAM_START;h+='<div class="hi-box ex"><p class="hi-h">期末試験（'+mdOf(EXAM_START)+'〜'+mdOf(EXAM_END)+'）</p><ul class="hi-l"><li><div class="hi-row"><span class="hi-n">'+(inn?'期末試験期間中':'期末試験が始まるまで')+'</span><span class="hi-d">'+(inn?(-n+1)+'日目 ／ 全'+(daysTo(EXAM_END)-n+1)+'日':(n===0?'今日から':'あと'+n+'日'))+'</span></div></li></ul></div>';}
+  if(td<=EXAM_END){const n=daysTo(EXAM_START),inn=td>=EXAM_START;h+='<div class="hi-box ex"><p class="hi-h">期末試験（'+mdOf(EXAM_START)+'〜'+mdOf(EXAM_END)+'）</p><ul class="hi-l"><li><div class="hi-row"><span class="hi-n">'+(inn?'期末試験期間中':'期末試験が始まるまで')+'</span><span class="hi-d">'+(inn?(-n+1)+'日目 ／ 全'+(daysTo(EXAM_END)-n+1)+'日':(n===0?'今日から':'あと'+n+'日'))+'</span></div></li></ul>'+(!inn&&examMs()>0&&examMs()<=14*86400000?'<p class="ex-cd" id="ex-cd" role="timer" aria-live="off">'+examCdText()+'</p>':'')+'</div>';}
   const ex=[];
   FLAT.forEach(f=>{const o=S.sub[f.di+'-'+f.si]||{};if(typeof o.exdate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(o.exdate)&&o.exdate>=td)ex.push({n:f.name,d:o.exdate,r:typeof o.exam==='string'?o.exam.trim():'',di:f.di,si:f.si});});
   ex.sort((a,b)=>a.d.localeCompare(b.d));
@@ -907,6 +914,7 @@ function tickToday(){
   const now=new Date(),c=$('t-clock'),ns=$('next-study');
   if(c)c.textContent=pad2(now.getHours())+':'+pad2(now.getMinutes())+':'+pad2(now.getSeconds());
   if(ns)ns.textContent=nextText();
+  const ec=$('ex-cd');if(ec)ec.textContent=examCdText();
   const tz=$('t-tz');if(tz)tz.textContent=tzLabel();
 }
 function renderDone(){
