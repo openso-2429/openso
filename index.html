@@ -37,6 +37,13 @@
 .cm-ed{display:grid;gap:6px;margin-top:6px}.cm-ed select,.cm-ed input{min-width:0;width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:16px}.cm-edb{display:flex;gap:6px}.cm-edb .btn{min-height:40px;padding:2px 14px;font-size:14px}
 .cm-chair{display:flex;align-items:baseline;gap:10px;margin:10px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.cm-chair span{font-size:13px;font-weight:700;color:var(--ink-2)}.cm-chair b{font-size:20px;font-weight:900}
 .cm-desc{margin:8px 0 0}.cm-desc dt{font-weight:900;font-size:16px;margin-top:12px}.cm-desc dd{margin:2px 0 0;font-size:15px;color:var(--ink-2);overflow-wrap:anywhere}
+.cc .ce{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;padding:0 6px;border-radius:6px;background:var(--u4);color:#1a1a1a;font-size:clamp(9px,calc(var(--vw)*2.2),12px);font-weight:700;line-height:1.5;align-self:end;justify-self:start}
+.hi-box{margin-top:clamp(12px,calc(var(--vw)*2),18px);padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-align:left;max-width:520px;margin-left:auto;margin-right:auto}
+.hi-h{margin:0 0 4px;font-size:13px;font-weight:900;color:var(--ink-2)}
+.hi-box.cu{border-left:5px solid var(--u4)}
+.hi-l{list-style:none;margin:0;padding:0;display:grid;gap:4px}.hi-l a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;color:inherit;text-decoration:none;padding:4px 0;min-height:36px;align-items:center}
+.hi-n{font-weight:900;font-size:16px;overflow-wrap:anywhere}.hi-d{font-weight:700;font-size:14px;color:var(--blue);white-space:nowrap}.hi-r{grid-column:1/-1;font-size:13px;color:var(--ink-2);overflow-wrap:anywhere}
+.self-tot{margin:6px 0;font-size:16px}.self-tot b{font-size:26px;font-weight:900}
 .selfh{font-size:22px;font-weight:900;margin:28px 0 6px}
 .cm-x{appearance:none;border:0;background:transparent;color:var(--ink-2);font-size:14px;font-weight:700;cursor:pointer;padding:0 4px;margin-left:6px}
 .cuform select{width:100%;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-size:16px}
@@ -474,7 +481,7 @@ body.locked>*:not(#applock){display:none!important}
 <p>予定や日記などのデータは、使っている端末の中だけに保存されます。アプリを開くには、パスワードが必要です。</p>
 <noscript><p>このアプリは、JavaScriptを有効にすると使えます。</p></noscript></main></div>
 <div id="alarm" hidden></div>
-<div id="appver">Ver 1.62</div>
+<div id="appver">Ver 1.63</div>
 <div class="wrap foot-wrap"><p class="foot" id="savestatus"></p></div>
 
 <script>
@@ -842,6 +849,25 @@ function tickCount(){
   set('next-study',nextText());
 }
 
+/* ----- culture events / exams helpers ----- */
+const cuEvOn=iso=>S.cul.ev.filter(x=>x.d===iso);
+const daysTo=iso=>{const a=iso.split('-').map(Number),t=new Date();return Math.round((new Date(a[0],a[1]-1,a[2])-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/86400000);};
+const mdOf=iso=>(+iso.slice(5,7))+'/'+(+iso.slice(8,10));
+function homeInfoHtml(){
+  const td=localIso(new Date());let h='';
+  const ex=[];
+  FLAT.forEach(f=>{const o=S.sub[f.di+'-'+f.si]||{};if(typeof o.exdate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(o.exdate)&&o.exdate>=td)ex.push({n:f.name,d:o.exdate,r:typeof o.exam==='string'?o.exam.trim():'',di:f.di,si:f.si});});
+  ex.sort((a,b)=>a.d.localeCompare(b.d));
+  if(ex.length){
+    h+='<div class="hi-box"><p class="hi-h">試験</p><ul class="hi-l">'+ex.slice(0,4).map(x=>{const n=daysTo(x.d);return '<li><a href="#s'+x.di+'-'+x.si+'"><span class="hi-n">'+esc(x.n)+'</span><span class="hi-d">'+(n===0?'今日':'あと'+n+'日')+'（'+mdOf(x.d)+'）</span>'+(x.r?'<span class="hi-r">'+esc(x.r.replace(/\s+/g,' ').slice(0,40))+'</span>':'')+'</a></li>';}).join('')+'</ul></div>';
+  }
+  const ev=S.cul.ev.filter(x=>x.d&&x.d>=td&&!x.done&&daysTo(x.d)<=30).sort((a,b)=>a.d.localeCompare(b.d));
+  if(ev.length){
+    h+='<div class="hi-box cu"><p class="hi-h">文化交流委員の予定</p><ul class="hi-l">'+ev.slice(0,4).map(x=>{const n=daysTo(x.d);return '<li><a href="#culture-events"><span class="hi-n">'+esc(x.t||'（題名なし）')+'</span><span class="hi-d">'+(n===0?'今日':'あと'+n+'日')+'（'+mdOf(x.d)+'）</span></a></li>';}).join('')+'</ul></div>';
+  }
+  return h;
+}
+
 /* ----- home: exam day ----- */
 function renderDay(day){
   const n=day.subjects.length,idx=getIdx(day),l=labelOf(day.date),no=DAYS.indexOf(day)+1,dn=+day.date.slice(8);
@@ -869,6 +895,7 @@ function renderToday(){
     +'<p class="tclock" id="t-clock" role="timer" aria-live="off">'+pad2(now.getHours())+':'+pad2(now.getMinutes())+':'+pad2(now.getSeconds())+'</p>'
     +'<p class="tzl" id="t-tz">'+esc(tzLabel())+'</p>'
     +'<p class="next-study" id="next-study"></p>'
+    +homeInfoHtml()
     +'<div class="go"><a class="btn next ghost" href="#calendar">カレンダー<span class="kh">（Space）</span></a><a class="btn next" href="#toc">勉強<span class="kh">（Enter）</span></a><a class="btn next wk" href="#wk'+todayW()+'">1週間の学習</a><a class="btn next cu" href="#culture">文化交流委員</a></div></section>';
   tickToday();
 }
@@ -890,11 +917,28 @@ function renderToc(){
     +'<section class="tday"><div class="tgrid">'+SELF.map((n,i)=>'<a class="tbtn" href="#self'+i+'"><span class="no">'+(i+1)+'</span><span class="nm">'+esc(n)+'</span></a>').join('')+'</div></section>';
 }
 const SELF=['英検準1級','数A','数I','化学基礎','経済'];
+function selfWeekHtml(name,o){
+  const t=new Date(),dow=(t.getDay()+6)%7,days=[];
+  for(let i=0;i<7;i++)days.push(new Date(t.getFullYear(),t.getMonth(),t.getDate()-dow+i));
+  const tdIso=localIso(t),mins=days.map(d=>{const k=localIso(d);return S.log.filter(l=>l.d===k&&l.s===name).reduce((a,l)=>a+l.m,0);});
+  const tot=mins.reduce((a,b)=>a+b,0),mx=Math.max.apply(null,mins.concat([1])),goal=Math.max(0,Math.min(6000,Math.round(+o.goalMin||0)));
+  const wk=[];for(let w=3;w>=1;w--){const a=new Date(t.getFullYear(),t.getMonth(),t.getDate()-dow-7*w),b=new Date(a.getFullYear(),a.getMonth(),a.getDate()+6),ka=localIso(a),kb=localIso(b);wk.push({a,m:S.log.filter(l=>l.s===name&&l.d>=ka&&l.d<=kb).reduce((x,l)=>x+l.m,0)});}
+  const pct=goal?Math.min(100,Math.round(tot/goal*100)):0;
+  return '<div class="blk self-wk"><span class="lab">今週の学習時間</span>'
+    +'<p class="self-tot"><b>'+fmtMin(tot)+'</b>'+(goal?'　／　目標 '+fmtMin(goal)+'（'+pct+'%）':'')+'</p>'
+    +(goal?'<div class="trk"><i style="width:'+pct+'%"></i></div>':'')
+    +'<div class="use-chart" style="height:120px;margin-top:10px" role="img" aria-label="今週の1日ごとの学習時間">'+days.map((d,i)=>'<div class="use-col" style="cursor:default"><span class="use-cv">'+(mins[i]?mins[i]+'分':'')+'</span><span class="use-stack" style="height:'+(mins[i]/mx*100)+'%"><i style="background:var(--u3)"></i></span></div>').join('')+'</div>'
+    +'<div class="use-axis">'+days.map(d=>'<span'+(localIso(d)===tdIso?' class="now"':'')+'>'+WD[d.getDay()]+'</span>').join('')+'</div>'
+    +'<p class="hint" style="margin:10px 0 0">前の3週間：'+wk.map(x=>(x.a.getMonth()+1)+'/'+x.a.getDate()+'〜 '+fmtMin(x.m)).join('　／　')+'</p>'
+    +'<div class="field" style="margin-top:10px"><label for="sf-goalMin">1週間の目標（分）</label><input type="number" inputmode="numeric" min="0" max="6000" step="10" class="sf" id="sf-goalMin" data-f="goalMin" value="'+(goal||'')+'" placeholder="例：180"></div>'
+    +'<p class="hint" style="margin:6px 0 0">下の「タイマーを始める」で測った時間が、ここに入ります。</p></div>';
+}
 function renderSelf(n){
   const name=SELF[n],o=S.self[n]||{};
   const ta=(f,label,ph,rows)=>'<div class="blk"><label for="sf-'+f+'">'+label+'</label><textarea class="sf" id="sf-'+f+'" data-f="'+f+'" rows="'+rows+'" placeholder="'+esc(ph)+'">'+esc(typeof o[f]==='string'?o[f]:'')+'</textarea></div>';
   app.innerHTML='<p class="crumb"><a href="#toc">← 目次</a></p>'
     +'<section class="stage"><span class="dayno">自主学習</span><h1 class="big">'+esc(name)+'</h1>'
+    +selfWeekHtml(name,o)
     +ta('goal','目標','例：○月の試験までに合格、問題集を1周する',3)
     +ta('scope','学習範囲','例：どの本の、どこまでやるか',4)
     +ta('mat','使う教材','例：参考書の名前、問題集、アプリ',3)
@@ -1405,6 +1449,7 @@ function renderSubject(di,si){
     +'<section class="stage"><span class="dayno">教科 '+(fi+1)+' / '+FLAT.length+'</span>'
     +'<h1 class="big">'+esc(name)+'</h1>'
     +ta('scope','学習範囲','例：授業で進んだところ、自分で勉強するところ',4)
+    +'<div class="blk"><label for="sf-exdate">試験の日（決まったら入れると、最初の画面に残り日数が出ます）</label><input type="date" class="sf" id="sf-exdate" data-f="exdate" value="'+esc(subVal(di,si,'exdate'))+'"></div>'
     +ta('exam','試験範囲','例：教科書 p.○〜○、ワーク ○○（テストが決まったら書く）',4)
     +ta('content','試験の内容','例：形式（記述・選択）、時間、配点、よく出る分野',4)
     +(isBio({s:name})?'<div class="blk"><span class="lab">Exam Prep</span><div class="actions" style="margin-top:0"><a class="btn ext" href="'+EXAM_PREP+'" target="_blank" rel="noopener noreferrer">Exam Prep を開く</a></div></div>':'')
@@ -1448,6 +1493,7 @@ function renderStudy(n){
     +'<section class="stage"><span class="dayno">勉強の予定'+(isT?' ・ 今日':'')+'</span><h1 class="pg">'+l.md+'（'+l.wd+'）</h1>'
     +(ex?'<p class="exam-badge"><span class="circled">試験</span>'+ex.subjects.map(s=>'<span class="chip">'+esc(s)+'</span>').join('')+'</p>':'')
     +(pl.title?'<p class="lead">'+esc(pl.title)+'</p>':'')
+    +(cuEvOn(iso).length?'<div class="hi-box cu" style="margin-top:12px"><p class="hi-h">文化交流委員の予定</p><ul class="hi-l">'+cuEvOn(iso).map(x=>'<li><a href="#culture-events"><span class="hi-n">'+esc(x.t||'（題名なし）')+(x.done?'（済み）':'')+'</span>'+(x.n?'<span class="hi-r">'+esc(String(x.n).slice(0,60))+'</span>':'')+'</a></li>').join('')+'</ul></div>':'')
     +(pl.tasks.length?'<p class="hint" id="dprog" style="margin-top:8px">'+done+' / '+pl.tasks.length+' 完了（丸をタップで完了）</p>':'<p class="hint">この日の予定はまだありません。</p>')
     +'<ul class="dtasks">'+rows+'</ul>'
     +(editId===null?'<div class="actions add-task"><button type="button" class="btn ghost" data-act="task-add">＋ 予定を追加</button></div>':'')
@@ -1469,7 +1515,7 @@ function renderCalendar(Y,M){
     const iso=Y+'-'+pad2(M+1)+'-'+pad2(d),wd=(first+d-1)%7,day=DAYS.find(x=>x.date===iso),pl=planOf(getPlan(),keyOf(Y,M,d));
     const href='#'+hashOfKey(keyOf(Y,M,d));
     const cls='cc'+(day?' exam':'')+(iso===todayStr?' today':'')+(wd===0?' sun':'')+(wd===6?' sat':'');
-    const inner='<span class="dn">'+d+'</span>'+(day?day.subjects.map(s=>'<span class="sj">'+esc(s)+'</span>').join(''):'')+(pl&&pl.tasks.length?'<span class="st">'+esc(badgeText(pl))+'</span>':'');
+    const inner='<span class="dn">'+d+'</span>'+(day?day.subjects.map(s=>'<span class="sj">'+esc(s)+'</span>').join(''):'')+(pl&&pl.tasks.length?'<span class="st">'+esc(badgeText(pl))+'</span>':'')+(function(){const e=cuEvOn(iso);if(!e.length)return '';const t=String(e[0].t||'行事');return '<span class="ce">'+esc(t.length>6?t.slice(0,6)+'…':t)+(e.length>1?' +'+(e.length-1):'')+'</span>';})();
     cells+=href?'<a class="'+cls+'" href="'+href+'" aria-label="'+(M+1)+'月'+d+'日のページを開く">'+inner+'</a>':'<div class="'+cls+'">'+inner+'</div>';
   }
   const idx=(Y-2026)*12+M,pv=idx>0?idx-1:-1,nx=idx<23?idx+1:-1;
@@ -2023,6 +2069,7 @@ document.addEventListener('change',e=>{
     const r=new FileReader();r.onload=()=>{const t=$('dt-paste');if(t){t.value=String(r.result||'');dtArm=false;const b=$('dt-import');if(b)b.textContent='読み込む';dtMsg('ファイルを読みました。「読み込む」を押してください。');}};r.readAsText(e.target.files[0]);
   }
 });
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='sf-goalMin'&&rt.r==='self')render();});
 document.addEventListener('input',e=>{
   const el=e.target;
   if(el.classList&&el.classList.contains('sf')&&rt.r==='self'){
