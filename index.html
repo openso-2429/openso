@@ -474,7 +474,7 @@ body.locked>*:not(#applock){display:none!important}
 <p>予定や日記などのデータは、使っている端末の中だけに保存されます。アプリを開くには、パスワードが必要です。</p>
 <noscript><p>このアプリは、JavaScriptを有効にすると使えます。</p></noscript></main></div>
 <div id="alarm" hidden></div>
-<div id="appver">Ver 1.61</div>
+<div id="appver">Ver 1.62</div>
 <div class="wrap foot-wrap"><p class="foot" id="savestatus"></p></div>
 
 <script>
@@ -1335,7 +1335,7 @@ function renderCultureMembers(){
   }
   tb+='</tbody></table></div>';
   app.innerHTML=head
-    +'<p class="cm-chair"><span>文化交流委員長</span><b>村石</b></p>'
+    +'<p class="cm-chair"><span>文化交流委員長</span><b>村石遼太</b></p>'
     +'<p class="hint" style="margin:8px 0 10px">係ごとに、メンバーが並びます。横にスクロールできます。</p>'+tb
     +'<section class="cu-sec"><h2>係の仕事</h2><dl class="cm-desc">'+CU_DESC.map(d=>'<dt>'+d[0]+'</dt><dd>'+d[1]+'</dd>').join('')+'</dl></section>'
     +'<section class="cu-sec"><h2>メンバーを追加</h2><form class="cuform" id="cu-cm" autocomplete="off"><input type="text" id="cm-name" placeholder="名前" maxlength="100"><select id="cm-role" aria-label="係">'+CU_ROLES.map(r=>'<option>'+r+'</option>').join('')+'</select><select id="cm-g" aria-label="性別"><option value="">性別（未設定）</option><option>男</option><option>女</option><option>その他</option></select><input type="text" id="cm-y" maxlength="20" placeholder="学年（例：2年）" aria-label="学年"><p class="hint" id="cm-msg" style="margin:0" aria-live="polite"></p><button class="btn" type="submit">追加する</button></form></section>'
