@@ -482,7 +482,7 @@ body.locked>*:not(#applock){display:none!important}
 <p>予定や日記などのデータは、使っている端末の中だけに保存されます。アプリを開くには、パスワードが必要です。</p>
 <noscript><p>このアプリは、JavaScriptを有効にすると使えます。</p></noscript></main></div>
 <div id="alarm" hidden></div>
-<div id="appver">Ver 1.64</div>
+<div id="appver">Ver 1.65</div>
 <div class="wrap foot-wrap"><p class="foot" id="savestatus"></p></div>
 
 <script>
@@ -854,10 +854,11 @@ function tickCount(){
 const cuEvOn=iso=>S.cul.ev.filter(x=>x.d===iso);
 const daysTo=iso=>{const a=iso.split('-').map(Number),t=new Date();return Math.round((new Date(a[0],a[1]-1,a[2])-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/86400000);};
 const mdOf=iso=>(+iso.slice(5,7))+'/'+(+iso.slice(8,10));
-const EXAM_START='2027-02-26';
+const EXAM_START='2027-02-26',EXAM_END='2027-03-02';
+const inExam=iso=>iso>=EXAM_START&&iso<=EXAM_END;
 function homeInfoHtml(){
   const td=localIso(new Date());let h='';
-  if(EXAM_START>=td){const n=daysTo(EXAM_START);h+='<div class="hi-box ex"><p class="hi-h">期末試験</p><ul class="hi-l"><li><div class="hi-row"><span class="hi-n">期末試験が始まるまで</span><span class="hi-d">'+(n===0?'今日から':'あと'+n+'日')+'（'+mdOf(EXAM_START)+'〜）</span></div></li></ul></div>';}
+  if(td<=EXAM_END){const n=daysTo(EXAM_START),inn=td>=EXAM_START;h+='<div class="hi-box ex"><p class="hi-h">期末試験（'+mdOf(EXAM_START)+'〜'+mdOf(EXAM_END)+'）</p><ul class="hi-l"><li><div class="hi-row"><span class="hi-n">'+(inn?'期末試験期間中':'期末試験が始まるまで')+'</span><span class="hi-d">'+(inn?(-n+1)+'日目 ／ 全'+(daysTo(EXAM_END)-n+1)+'日':(n===0?'今日から':'あと'+n+'日'))+'</span></div></li></ul></div>';}
   const ex=[];
   FLAT.forEach(f=>{const o=S.sub[f.di+'-'+f.si]||{};if(typeof o.exdate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(o.exdate)&&o.exdate>=td)ex.push({n:f.name,d:o.exdate,r:typeof o.exam==='string'?o.exam.trim():'',di:f.di,si:f.si});});
   ex.sort((a,b)=>a.d.localeCompare(b.d));
@@ -1517,7 +1518,7 @@ function renderCalendar(Y,M){
   for(let d=1;d<=dim;d++){
     const iso=Y+'-'+pad2(M+1)+'-'+pad2(d),wd=(first+d-1)%7,day=DAYS.find(x=>x.date===iso),pl=planOf(getPlan(),keyOf(Y,M,d));
     const href='#'+hashOfKey(keyOf(Y,M,d));
-    const cls='cc'+(day?' exam':'')+(iso===todayStr?' today':'')+(wd===0?' sun':'')+(wd===6?' sat':'');
+    const cls='cc'+(day||inExam(iso)?' exam':'')+(iso===todayStr?' today':'')+(wd===0?' sun':'')+(wd===6?' sat':'');
     const inner='<span class="dn">'+d+'</span>'+(day?day.subjects.map(s=>'<span class="sj">'+esc(s)+'</span>').join(''):'')+(pl&&pl.tasks.length?'<span class="st">'+esc(badgeText(pl))+'</span>':'')+(iso===EXAM_START?'<span class="ce ex">期末試験</span>':'')+(function(){const e=cuEvOn(iso);if(!e.length)return '';const t=String(e[0].t||'行事');return '<span class="ce">'+esc(t.length>6?t.slice(0,6)+'…':t)+(e.length>1?' +'+(e.length-1):'')+'</span>';})();
     cells+=href?'<a class="'+cls+'" href="'+href+'" aria-label="'+(M+1)+'月'+d+'日のページを開く">'+inner+'</a>':'<div class="'+cls+'">'+inner+'</div>';
   }
